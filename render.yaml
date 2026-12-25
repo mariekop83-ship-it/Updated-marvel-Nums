@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: marvel-nums
+    runtime: node
+    plan: starter            # keeps the OTP poller awake; the free plan sleeps when idle
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: BRAND_NAME
+        value: Marvel Nums
+      - key: ADMIN_PATH
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: GRIZZLY_API_KEY
+        sync: false
+      - key: SMS_COOL_API_KEY
+        sync: false
+      - key: VTUGATE_API_KEY
+        sync: false

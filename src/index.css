@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+/*
+  Brand palette. Existing screens use the "emerald" and "slate" utility names,
+  so remapping them here re-skins the whole app in one place.
+*/
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  /* Primary: standard business blue */
+  --color-emerald-50: #eff6ff;
+  --color-emerald-100: #dbeafe;
+  --color-emerald-200: #bfdbfe;
+  --color-emerald-300: #93c5fd;
+  --color-emerald-400: #60a5fa;
+  --color-emerald-500: #2563eb;
+  --color-emerald-600: #1d4ed8;
+  --color-emerald-700: #1e40af;
+  --color-emerald-800: #1e3a8a;
+  --color-emerald-900: #172554;
+  --color-emerald-950: #0f1c44;
+
+  /* Neutrals, light theme: the scale is inverted so existing screens
+     (slate-950 = page, slate-900 = card, slate-50 = darkest text) render light. */
+  --color-slate-50: #0b1426;
+  --color-slate-100: #172033;
+  --color-slate-200: #283347;
+  --color-slate-300: #3f4b61;
+  --color-slate-400: #55627a;
+  --color-slate-500: #6b7891;
+  --color-slate-600: #a9b4c6;
+  --color-slate-700: #d3dae6;
+  --color-slate-800: #e3e8f0;
+  --color-slate-900: #ffffff;
+  --color-slate-950: #f3f5f9;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: #f3f5f9;
+  color: #172033;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.015em; }
+
+::selection { background: #2563eb; color: #fff; }
+
+/* Soft grid + glow used behind hero sections */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 205, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 205, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+}
+
+.glow-blue {
+  background: radial-gradient(closest-side, rgba(58, 114, 242, 0.35), transparent);
+}
+
+/* Scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #c3ccdb transparent; }
+:root { color-scheme: light; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+.page-enter { animation: page-in 220ms cubic-bezier(.22,.8,.3,1); }
+@keyframes page-in { from { opacity: 0; } to { opacity: 1; } }  /* opacity only: a transform here would trap every pop-up inside the page */
+
+.toast-in { animation: toast-in 280ms cubic-bezier(.22,.8,.3,1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-12px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* Loading placeholders */
+.skeleton {
+  background: linear-gradient(100deg, #e3e8f0 30%, #f1f4f9 50%, #e3e8f0 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Tactile, responsive buttons and no 300ms tap delay on phones */
+button, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(.97); transition: transform 80ms; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+
+/* ---- Installed-app polish ---- */
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; }               /* no rubber-band bounce or accidental pull-to-refresh */
+@media (display-mode: standalone) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, [data-selectable], .font-mono { -webkit-user-select: text; user-select: text; }  /* codes and numbers stay copyable */
+  #root { padding-top: env(safe-area-inset-top); }  /* keep content below the phone's status bar */
+}
+
+/* ---- Consistency polish ---- */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+button, a, input, select, textarea { transition: color .15s ease, background-color .15s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease; }
+input, select, textarea { font-size: 16px; }                     /* stops iPhones zooming in when a field is tapped */
+@media (min-width: 640px) { input, select, textarea { font-size: 14px; } }
+img { max-width: 100%; }
+@media (max-width: 1023px) { main { padding-bottom: 1.5rem; } }
+
+/* Pop-up motion for branded dialogs, drop-downs and sheets */
+.dialog-fade { animation: dlg-fade 160ms ease-out; }
+.dialog-pop { animation: dlg-pop 200ms cubic-bezier(.22,.8,.3,1); transform-origin: top center; }
+@keyframes dlg-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dlg-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 639px) { .dialog-pop { animation-name: dlg-sheet; } }
+@keyframes dlg-sheet { from { transform: translateY(100%); } to { transform: none; } }
+
+
+/* ---- Phone sizing: make the app feel like a real phone app, not a shrunk desktop page ---- */
+/* 100vh on phones includes the browser bars, which left the page looking short and cramped. */
+.min-h-screen { min-height: 100vh; min-height: 100dvh; }
+@media (max-width: 639px) {
+  /* Slightly larger, easier-to-read text on phones */
+  .text-xs { font-size: 0.8125rem; line-height: 1.25rem; }
+  .text-sm { font-size: 0.9375rem; line-height: 1.375rem; }
+  .text-\[10px\] { font-size: 11px; }
+  .text-\[11px\] { font-size: 12px; }
+  /* Comfortable tap targets */
+  main button, main a[class*="px-"] { min-height: 40px; }
+  /* Content fills the screen width */
+  main { padding-left: 1rem; padding-right: 1rem; padding-top: 1.25rem; }
+}

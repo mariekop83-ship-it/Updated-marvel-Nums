@@ -1,0 +1,17 @@
+Marvel Nums - admin pricing rules + features on/off
+Copy these files over the same paths in your project (all are included with their folders), then redeploy.
+No new packages, no new environment variables.
+
+NEW
+  server/pricingCore.ts        rules + feature helpers
+  server/pricingAdmin.ts       admin routes (/api/admin/pricing, /api/admin/features, public /api/features)
+  src/features.ts              customer-side hook that hides switched-off menus
+  src/components/AdminPricing.tsx   the two new admin screens
+
+CHANGED
+  server.ts, server/grizzly.ts, server/smscool.ts, server/boost.ts, server/market.ts,
+  server/vtu.ts, server/tickWebsites.ts,
+  src/components/AdminPanel.tsx, AppShell.tsx, FloatingMenu.tsx
+
+Admin panel: Pricing Rules and Features On/Off (next to Price Manager).
+Price order: exact price > price range > your normal markup (Price Manager still applies on top of the normal markup).

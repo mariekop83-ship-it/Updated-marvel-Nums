@@ -1,0 +1,18 @@
+Marvel Nums - number countdown, cancel lock and automatic refund (Server I and Server II)
+No new packages, no new environment variables.
+
+HOW IT WORKS
+  - Every number now runs a 20-minute countdown.
+  - "Cancel & Refund" is locked for the first 4 minutes and shows its own countdown, then unlocks.
+  - If no code arrives in 20 minutes, the number is released and the customer is refunded automatically
+    (Server I checks every 3 seconds, Server II every 5 seconds). A last code check runs first so a late code is not lost.
+  - A refund can only ever happen once, even if the customer cancels at the same moment the timer ends.
+  - To use 3 minutes instead of 4, change CANCEL_LOCK_MS in server/numberTimers.ts.
+
+NEW
+  server/numberTimers.ts   the 20-minute and 4-minute settings
+  server/orderRefund.ts    exactly-once refund for Server I orders
+
+CHANGED
+  server.ts, server/otpPoller.ts, server/smscool.ts, server/db.ts, src/types.ts,
+  src/components/ActiveNumbersView.tsx, SmsNumbersView.tsx, BuyNumberView.tsx
