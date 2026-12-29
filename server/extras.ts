@@ -72,15 +72,16 @@ export function registerExtraRoutes(app: Express, { requireAuth, requireAdmin, r
   app.post('/api/admin/welcome-popup/reset', requireAdmin, (_req, res) => { db.setExtraConfig('popup', { ...POPUP_DEFAULTS }); res.json({ ok: true, settings: popup() }); });
 
   // ================================================================ Announcements (also used by restock alerts)
-  const annShape = (a: ExtraDoc) => ({ id: a.id, title: a.title, message: a.message, level: a.level || 'info', source: a.source || 'admin', createdAt: a.createdAt });
+  const annShape = (a: ExtraDoc) => ({ id: a.id, title: a.title, message: a.message, image: a.image || '', level: a.level || 'info', source: a.source || 'admin', createdAt: a.createdAt });
   app.get('/api/announcements', (_req, res) => res.json({ announcements: db.extraList('announcement').filter(a => !a.expiresAt || a.expiresAt > Date.now()).slice(0, 10).map(annShape) }));
   app.get('/api/admin/announcements', requireAdmin, (_req, res) => res.json({ announcements: db.extraList('announcement').slice(0, 100).map(annShape) }));
   app.post('/api/admin/announcements', requireAdmin, (req, res) => {
-    const title = cleanText(req.body?.title, 120), message = cleanText(req.body?.message, 600);
+    const title = cleanText(req.body?.title, 120), message = cleanText(req.body?.message, 2000);
+    const image = /^data:image\/jpeg;base64,/.test(req.body?.image) && req.body.image.length < 700_000 ? req.body.image : '';
     if (!title || !message) return res.status(400).json({ error: 'Enter a title and a message.' });
     const level = ['info', 'success', 'warning'].includes(req.body?.level) ? req.body.level : 'info';
     const days = Math.min(Math.max(Number(req.body?.days) || 7, 1), 90);
-    const a = db.extraAdd({ id: newId('ann'), type: 'announcement', title, message, level, source: 'admin', createdAt: Date.now(), expiresAt: Date.now() + days * 86_400_000 } as ExtraDoc);
+    const a = db.extraAdd({ id: newId('ann'), type: 'announcement', title, message, image, level, source: 'admin', createdAt: Date.now(), expiresAt: Date.now() + days * 86_400_000 } as ExtraDoc);
     audit(req, 'ANNOUNCEMENT_ADDED', { type: 'announcement', id: a.id, label: title });
     res.json({ announcement: annShape(a) });
   });

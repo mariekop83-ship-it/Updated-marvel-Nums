@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import { db } from './db.js';
+import { sendEmail, emailConfigured, BRAND } from './mailer.js';
 import { Deps, newId, notify, round2, cleanText } from './addons.js';
 
 /** Store-wide discount, promo codes, top spenders and personal banners. */
@@ -83,12 +84,30 @@ export function registerPerkRoutes(app: Express, { requireAuth, requireAdmin, au
     save({ promos: load().promos.filter(p => p.id !== req.params.id) }); audit(req, 'PROMO_DELETED', { type: 'prices', label: req.params.id }); res.json(view());
   });
 
+  // Email only (nothing shows in the app). Line breaks are kept as typed.
+  app.post('/api/admin/perks/email', requireAdmin, async (req, res) => {
+    const message = cleanText(req.body?.message, 3000), subject = cleanText(req.body?.subject, 120) || `A message from ${BRAND()}`;
+    const typed = String(req.body?.email || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    const chosen: string[] = (req.body?.ids || []).map(String);
+    const to = [...new Set(typed.length ? typed : chosen.map(id => db.getUserById(id)?.email || '').filter(Boolean))].slice(0, 100);
+    if (!message || !to.length) return res.status(400).json({ error: 'Write a message and choose at least one customer.' });
+    if (!emailConfigured()) return res.status(400).json({ error: 'Email is not set up. Add RESEND_API_KEY on Render.' });
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;white-space:pre-wrap">${message.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`;
+    let sent = 0;
+    for (const address of to) {
+      if (await sendEmail(address, subject, html)) sent++;
+      await new Promise(r => setTimeout(r, 600)); // stay under the mail service's speed limit
+    }
+    audit(req, 'CUSTOMER_EMAIL', { type: 'user' }, `${sent} of ${to.length}`);
+    res.json({ ...view(), sent, failed: to.length - sent });
+  });
+
   // Send (or clear, with an empty message) the banner for chosen customers, by id or email.
   app.post('/api/admin/perks/notify', requireAdmin, (req, res) => {
     const message = cleanText(req.body?.message, 500);
-    const email = String(req.body?.email || '').trim().toLowerCase();
-    const ids: string[] = email ? db.getUsers().filter(u => u.email.toLowerCase() === email).map(u => u.id) : (req.body?.ids || []).map(String);
-    if (!ids.length) return res.status(400).json({ error: email ? 'No customer has that email.' : 'Choose at least one customer.' });
+    const emails = String(req.body?.email || '').toLowerCase().split(/[\s,;]+/).filter(Boolean);
+    const ids: string[] = emails.length ? db.getUsers().filter(u => emails.includes(u.email.toLowerCase())).map(u => u.id) : (req.body?.ids || []).map(String);
+    if (!ids.length) return res.status(400).json({ error: emails.length ? 'No customer has that email.' : 'Choose at least one customer.' });
     const notes = { ...load().notes };
     for (const id of ids) {
       if (!message) { delete notes[id]; continue; }
