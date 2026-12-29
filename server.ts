@@ -1,3 +1,4 @@
+import { deal, registerPerkRoutes } from './server/perks.js';
 import express, { Request, Response, NextFunction } from 'express';
 import compression from 'compression';
 import { generateTotpSecret, verifyTotp, totpUri } from './server/totp.js';
@@ -538,7 +539,7 @@ app.post('/api/orders/buy', requireAuth, async (req, res) => {
       poolCost
     );
 
-    const customerPrice = priceInfo.customerPrice;
+    let customerPrice = priceInfo.customerPrice;
     if (!priceInfo.available || !(customerPrice > 0)) {
       return res.status(400).json({ error: 'No numbers are available in this pool right now. Please pick another pool or country.' });
     }
@@ -546,6 +547,8 @@ app.post('/api/orders/buy', requireAuth, async (req, res) => {
     if (expectedPrice !== undefined && Number(expectedPrice) > 0 && customerPrice > Number(expectedPrice)) {
       return res.status(409).json({ error: `The price just changed to ₦${customerPrice.toLocaleString()}. You were not charged. Please check the new price and try again.`, priceChanged: true, newPrice: customerPrice });
     }
+
+    { const paid = deal(req, res, customerPrice); if (paid === null) return; customerPrice = paid; }
 
     // 3. Check customer balance, then hold the money right away (so two quick purchases cannot overspend the wallet)
     const holder = db.getUserById(user.id)!;
@@ -1672,12 +1675,13 @@ app.post('/api/activation-codes/:packageId/purchase', requireAuth, (req, res) =>
   if (!code) return res.status(409).json({ error: 'This package is out of stock.' });
   const now = Date.now();
   const id = 'acp_' + now + '_' + Math.random().toString(36).slice(2, 9);
+  const paid = deal(req, res, Number(pkg.sellingPrice)); if (paid === null) return;
   const purchase: any = { id, type: 'activation_purchase', userId: user.id, customerName: user.name, customerEmail: user.email, packageId: pkg.id, activationCodeId: code.id,
     productName: pkg.name, totalCredits: pkg.totalCredits, usageLimit: pkg.usageLimit, creditsPerUsage: pkg.creditsPerUsage,
-    activationCode: code.code, amountPaid: pkg.sellingPrice, transactionReference: 'MN-AC-' + id.slice(-10).toUpperCase(),
+    activationCode: code.code, amountPaid: paid, transactionReference: 'MN-AC-' + id.slice(-10).toUpperCase(),
     deliveryStatus: 'DELIVERED', requestId, createdAt: now };
-  const transaction = { id: 'tx_' + id, userId: user.id, type: 'PURCHASE' as const, amount: Number(pkg.sellingPrice),
-    balanceAfter: Number(user.balance) - Number(pkg.sellingPrice), description: `Activation Code: ${pkg.name}`,
+  const transaction = { id: 'tx_' + id, userId: user.id, type: 'PURCHASE' as const, amount: Number(paid),
+    balanceAfter: Number(user.balance) - Number(paid), description: `Activation Code: ${pkg.name}`,
     referenceId: id, createdAt: now };
   const result = db.activationPurchaseAtomic({ userId: user.id, packageId: pkg.id, codeId: code.id, purchase, transaction });
   if (!result.ok) return res.status(400).json({ error: result.error });
@@ -1810,22 +1814,23 @@ app.post('/api/products/:id/buy', requireAuth, (req, res) => {
   if (p.stockMode === 'limited' && db.countActivePurchases(p.id) >= p.stockLimit) {
     return res.status(409).json({ error: 'Sorry, this item is sold out.' });
   }
-  if (user.balance < p.price) {
-    return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${p.price.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: p.price, currentBalance: user.balance });
+  const paid = deal(req, res, p.price); if (paid === null) return;
+  if (user.balance < paid) {
+    return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${paid.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: paid, currentBalance: user.balance });
   }
 
   const now = Date.now();
-  const newBalance = user.balance - p.price;
+  const newBalance = user.balance - paid;
   const purchase: ProductPurchase = {
     id: 'prd_' + now + '_' + Math.random().toString(36).substring(2, 6),
     orderNo: db.newOrderNo(), userId: user.id, customerName: user.name, customerEmail: user.email,
-    productId: p.id, productName: p.name, productLogoUrl: p.logoUrl, category: p.category, price: p.price,
+    productId: p.id, productName: p.name, productLogoUrl: p.logoUrl, category: p.category, price: paid,
     refunded: false, refundAmount: 0, refundedAt: null, createdAt: now
   };
   db.updateUser(user.id, { balance: newBalance });
   db.addProductPurchase(purchase);
   db.addTransaction({
-    id: 'tx_pur_' + now + '_' + Math.random().toString(36).substring(2, 6), userId: user.id, type: 'PURCHASE', amount: p.price,
+    id: 'tx_pur_' + now + '_' + Math.random().toString(36).substring(2, 6), userId: user.id, type: 'PURCHASE', amount: paid,
     balanceAfter: newBalance, description: `Bought ${p.name} (order ${purchase.orderNo})`, referenceId: purchase.id, createdAt: now
   });
   db.addNotification({
@@ -1835,7 +1840,7 @@ app.post('/api/products/:id/buy', requireAuth, (req, res) => {
   });
   res.json({
     success: true, newBalance,
-    purchase: { id: purchase.id, orderNo: purchase.orderNo, productId: p.id, category: p.category, name: p.name, logoUrl: p.logoUrl, description: p.description, price: p.price, createdAt: now, credentials: p.credentials, tutorialUrl: p.tutorialUrl, tutorialNote: p.tutorialNote }
+    purchase: { id: purchase.id, orderNo: purchase.orderNo, productId: p.id, category: p.category, name: p.name, logoUrl: p.logoUrl, description: p.description, price: paid, createdAt: now, credentials: p.credentials, tutorialUrl: p.tutorialUrl, tutorialNote: p.tutorialNote }
   });
 });
 
@@ -1973,6 +1978,7 @@ app.post('/api/admin/product-purchases/:id/refund', requireAdmin, (req, res) => 
 registerBoostRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerMarketRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerPriceAdjustRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
+registerPerkRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerPricingAdminRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerExtraRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerDatabaseRoutes(app, { requireAdmin, audit });
