@@ -1,3 +1,5 @@
+import { off } from '../myPerks';
+import { Price } from './Price';
 import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Store, Search, ChevronLeft, Loader2, Globe, ShoppingCart, History, ShoppingBag, Copy, Check, Wallet, Minus, Plus } from 'lucide-react';
@@ -112,7 +114,7 @@ const Section: React.FC<{ cats: MergedCategory[]; loadError: string; reload: () 
                   {p.description && <div className="text-sm text-slate-400 mt-3 line-clamp-2">{p.description}</div>}
                 </div>
                 <div className="border-t border-slate-800 px-4 py-3 flex items-center justify-between gap-2">
-                  <span className="text-lg font-black font-mono text-emerald-700">{money(p.price)}</span>
+                  <span className="text-lg font-black font-mono text-emerald-700"><Price value={p.price} /></span>
                   <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${p.inStock ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-800 text-slate-400'}`}>{p.inStock ? (p.stock !== null ? `${p.stock.toLocaleString()} in stock` : 'In stock') : 'Sold out'}</span>
                 </div>
                 <div className="px-4 pb-4">
@@ -164,7 +166,7 @@ const Buy: React.FC<{ item: MergedItem; onBack: () => void; onBought: (o: Market
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-400">Price each</span><span className="text-sm font-black font-mono text-slate-50">{money(item.price)}</span>
+          <span className="text-xs text-slate-400">Price each</span><span className="text-sm font-black font-mono text-slate-50"><Price value={item.price} /></span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">Quantity</span>
@@ -175,13 +177,13 @@ const Buy: React.FC<{ item: MergedItem; onBack: () => void; onBought: (o: Market
           </div>
         </div>
         <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-          <span className="text-xs font-bold text-slate-300">Total</span><span className="text-lg font-black font-mono text-emerald-700">{money(total)}</span>
+          <span className="text-xs font-bold text-slate-300">Total</span><span className="text-lg font-black font-mono text-emerald-700"><Price value={total} /></span>
         </div>
         {error && <div className="text-xs text-rose-600 bg-rose-500/10 border border-rose-500/20 rounded-xl p-3">{error}</div>}
         {short ? (
           <button onClick={onOpenFundWallet} className="w-full py-3 rounded-xl bg-amber-400 text-slate-900 text-sm font-bold inline-flex items-center justify-center gap-2"><Wallet className="w-4 h-4" /> Fund wallet to buy</button>
         ) : (
-          <button onClick={submit} disabled={busy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2">{busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : `Buy now for ${money(total)}`}</button>
+          <button onClick={submit} disabled={busy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2">{busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : `Buy now for ${money(off(total))}`}</button>
         )}
       </div>
     </div>

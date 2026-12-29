@@ -179,7 +179,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button aria-label="Close message" onClick={() => { localStorage.setItem('note', perks.note!.id); setSeen(perks.note!.id); }}>✕</button>
           </div>
         )}
-        {perks.discount > 0 && <div className="px-4 py-2 text-center text-sm font-semibold bg-amber-400/15 text-amber-700">₦{perks.discount.toLocaleString()} off every purchase, taken at checkout</div>}
+        {perks.discount > 0 && <div className="px-4 py-2 text-center text-sm font-semibold bg-amber-400/15 text-amber-700">₦{perks.discount.toLocaleString()} off Marketplace, Working Pictures and Tools</div>}
 
         <InstallBanner brand={brandName} />
         {user.isRestricted && (

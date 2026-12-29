@@ -63,58 +63,47 @@ export const CustomerOverviewView: React.FC<CustomerOverviewViewProps> = ({
     <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto pb-10">
       <AnnouncementsStrip />
       {/* 1. WALLET CARD */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-emerald-500 text-white shadow-lg shadow-emerald-700/25 ring-1 ring-inset ring-white/10 p-5 sm:p-7">
-        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: 'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)', backgroundSize: '32px 32px', maskImage: 'linear-gradient(to bottom left, #000 0%, transparent 70%)', WebkitMaskImage: 'linear-gradient(to bottom left, #000 0%, transparent 70%)' }} />
-        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.18),transparent_65%)]" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06231b] via-[#0a3d2e] to-[#0f6b4c] text-white shadow-xl shadow-emerald-900/20 p-5 sm:p-7">
+        <div className="pointer-events-none absolute -top-28 -right-20 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(110,231,183,0.22),transparent_65%)]" />
 
-        <div className="relative flex items-start justify-between gap-3">
+        <div className="relative flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-white/70">Welcome back</div>
-            <div className="mt-0.5 text-lg sm:text-xl font-bold truncate">{user.name}</div>
+            <div className="text-xs text-white/60">Welcome back</div>
+            <div className="text-base sm:text-lg font-semibold truncate">{user.name}</div>
           </div>
-          <span className="shrink-0 px-2.5 py-1 rounded-md bg-white/10 border border-white/20 text-[10px] font-mono font-semibold tracking-wider text-white/90">ID {user.id.substring(0, 8)}</span>
+          <span className="shrink-0 px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-mono tracking-wider text-white/70">ID {user.id.substring(0, 8)}</span>
         </div>
 
-        <div className="relative mt-6">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-white/70 uppercase tracking-widest">
-            <Wallet className="w-4 h-4" /> Wallet balance
-            <button onClick={toggleBal} aria-label={hideBal ? 'Show balance' : 'Hide balance'} className="p-1 rounded-md hover:bg-white/15 transition-colors">
+        <div className="relative mt-7">
+          <div className="flex items-center gap-2 text-xs text-white/60">
+            <Wallet className="w-4 h-4" /> Available balance
+            <button onClick={toggleBal} aria-label={hideBal ? 'Show balance' : 'Hide balance'} className="p-1 rounded-md hover:bg-white/10">
               {hideBal ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <div className="mt-1.5 text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-tight">
+          <div className="mt-1 text-4xl sm:text-5xl font-bold tabular-nums tracking-tight break-all">
             {hideBal ? '₦••••••' : <>₦<AnimatedNumber value={walletBalance} /></>}
           </div>
-          <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-white/10 border border-white/15 text-[11px] font-medium text-white/90"><ShieldCheck className="w-3.5 h-3.5" /> Auto-refund active</div>
         </div>
 
-        <div className="relative mt-6 pt-5 border-t border-white/15">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-white/80">
-            <span className="flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5" /> {usedPct}% of funds used</span>
-            <span>{successPct}% success rate</span>
-          </div>
-          <div className="mt-2 h-1.5 rounded-full bg-white/20 overflow-hidden">
-            <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${usedPct}%` }} />
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Total funded</div>
-              <div className="mt-0.5 text-sm font-bold font-mono tabular-nums">{hideBal ? '₦•••' : `₦${Math.round(totalDeposited).toLocaleString('en-NG')}`}</div>
-            </div>
-            <div className="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-white/60">Total spent</div>
-              <div className="mt-0.5 text-sm font-bold font-mono tabular-nums">{hideBal ? '₦•••' : `₦${Math.round(totalSpent).toLocaleString('en-NG')}`}</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative mt-5 grid grid-cols-2 gap-3">
-          <button id="overview-fund-btn" onClick={onOpenFundWallet} className="py-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 text-sm font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
+        <div className="relative mt-6 grid grid-cols-2 gap-3">
+          <button id="overview-fund-btn" onClick={onOpenFundWallet} className="py-3 rounded-2xl bg-white text-[#0a3d2e] text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
             <Plus className="w-4 h-4" /> Fund wallet
           </button>
-          <button id="overview-buy-btn" onClick={() => onNavigate('buy')} className="py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all">
+          <button id="overview-buy-btn" onClick={() => onNavigate('buy')} className="py-3 rounded-2xl bg-white/10 border border-white/15 text-white text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
             <PhoneCall className="w-4 h-4" /> Buy number
           </button>
+        </div>
+
+        <div className="relative mt-5 pt-4 border-t border-white/10 grid grid-cols-2 divide-x divide-white/10">
+          <div>
+            <div className="text-[11px] text-white/55">Total funded</div>
+            <div className="text-sm font-semibold tabular-nums">{hideBal ? '₦•••' : `₦${Math.round(totalDeposited).toLocaleString('en-NG')}`}</div>
+          </div>
+          <div className="pl-4">
+            <div className="text-[11px] text-white/55">Total spent</div>
+            <div className="text-sm font-semibold tabular-nums">{hideBal ? '₦•••' : `₦${Math.round(totalSpent).toLocaleString('en-NG')}`}</div>
+          </div>
         </div>
       </div>
 

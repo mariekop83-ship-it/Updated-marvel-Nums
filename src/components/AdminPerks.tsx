@@ -26,7 +26,7 @@ export const AdminPerks: React.FC = () => {
     <div className="space-y-4 max-w-2xl">
       {msg && <div className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700">{msg}</div>}
       <div className={box}>
-        <h3 className="font-bold text-slate-50">Discount on all products</h3>
+        <h3 className="font-bold text-slate-50">Discount on Marketplace, Pictures and Tools</h3>
         <p className="text-sm text-slate-400">{d.discount ? `${money(d.discount)} off is ON` : 'No discount running'}. It can take a price below your cost, so check your margin.</p>
         <input className={input} inputMode="decimal" placeholder="e.g. 100" value={off} onChange={e => setOff(e.target.value)} />
         <div className="flex gap-2">

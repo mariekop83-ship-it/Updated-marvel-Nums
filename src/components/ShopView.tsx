@@ -1,3 +1,5 @@
+import { off } from '../myPerks';
+import { Price } from './Price';
 import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Wrench, ShoppingBag, Check, Copy, ExternalLink, X, PlayCircle, Package, Loader2, Wallet, BookOpen } from 'lucide-react';
@@ -194,7 +196,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ category, walletBalance, onO
                 </div>
                 {p.description && <p className="text-xs text-slate-400 leading-relaxed whitespace-pre-wrap line-clamp-4">{p.description}</p>}
                 <div className="mt-auto flex items-center justify-between gap-3">
-                  <div className="text-lg font-black font-mono text-slate-50">{money(p.price)}</div>
+                  <div className="text-lg font-black font-mono text-slate-50"><Price value={p.price} /></div>
                   {p.owned ? (
                     <button onClick={() => openMine(p.id)} className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-50 text-xs font-bold">View access</button>
                   ) : (
@@ -234,11 +236,11 @@ export const ShopView: React.FC<ShopViewProps> = ({ category, walletBalance, onO
         <Modal onClose={() => !buying && setConfirm(null)} title="Confirm purchase">
           <div className="flex items-center gap-3.5 mb-4">
             <Logo src={confirm.logoUrl} name={confirm.name} size={category === 'picture' ? 'w-14 h-14' : 'w-20 h-20'} whole={category !== 'picture'} />
-            <div className="min-w-0"><div className="text-sm font-extrabold text-slate-50 break-words">{confirm.name}</div><div className="text-lg font-black font-mono text-slate-50">{money(confirm.price)}</div></div>
+            <div className="min-w-0"><div className="text-sm font-extrabold text-slate-50 break-words">{confirm.name}</div><div className="text-lg font-black font-mono text-slate-50"><Price value={confirm.price} /></div></div>
           </div>
           <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs space-y-1.5 text-slate-400">
             <div className="flex justify-between"><span>Your wallet</span><b className="font-mono text-slate-50">{money(walletBalance)}</b></div>
-            <div className="flex justify-between"><span>After purchase</span><b className={`font-mono ${walletBalance + myPerks().maxOff < confirm.price ? 'text-rose-700' : 'text-slate-50'}`}>{money(Math.max(0, walletBalance - confirm.price))}</b></div>
+            <div className="flex justify-between"><span>After purchase</span><b className={`font-mono ${walletBalance + myPerks().maxOff < confirm.price ? 'text-rose-700' : 'text-slate-50'}`}>{money(Math.max(0, walletBalance - off(confirm.price)))}</b></div>
           </div>
           {buyError && <p className="mt-3 text-xs text-rose-700">{buyError}</p>}
           <div className="mt-4 flex gap-2">
@@ -246,7 +248,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ category, walletBalance, onO
               <button onClick={() => { setConfirm(null); onOpenFundWallet(); }} className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold">Fund wallet</button>
             ) : (
               <button onClick={buy} disabled={buying} className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2">
-                {buying && <Loader2 className="w-4 h-4 animate-spin" />} {buying ? 'Processing...' : `Pay ${money(confirm.price)}`}
+                {buying && <Loader2 className="w-4 h-4 animate-spin" />} {buying ? 'Processing...' : `Pay ${money(off(confirm.price))}`}
               </button>
             )}
             <button onClick={() => setConfirm(null)} disabled={buying} className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-bold">Cancel</button>
