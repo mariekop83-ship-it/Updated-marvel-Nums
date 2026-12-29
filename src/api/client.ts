@@ -1,3 +1,5 @@
+import { promptDialog } from '../components/ui/Dialogs';
+import { myPerks } from '../myPerks';
 import { MarketSourceInfo, MarketCategoryView, MarketOrderView, AdminMarketSource, AdminMarketProviderItem, AdminManualProduct, AdminManualStockItem, AdminMarketOrder, BoostServerInfo, BoostCategory, BoostOrderView, AdminBoostServer, AdminBoostService, AdminBoostOrder, ShopCategory, ShopProduct, ShopPurchase, AdminProduct, AdminProductPurchase, AdminReport, OrderLookup, User, CustomerDetails, AuditEntry, AdminGateway, AdminGatewayPayment, ServerOption, Country, ServiceItem, Order, Transaction, FundingRequest, PaymentMethod, UserNotification, AdminStats, AdminSettings, DiagnosticsLog } from '../types';
 
 export interface DatabaseStatus {
@@ -16,8 +18,15 @@ function getAdminToken(): string | null {
   return localStorage.getItem('marvelnums_admin_token');
 }
 
+const PURCHASE = /^\/(orders\/buy|products\/[^/]+\/buy|market\/buy|boost\/[^/]+\/order|sms\/(numbers\/buy|email\/buy|rental\/(buy|ps-buy|renew\/[^/]+))|vtu\/(data|cable)|telegram-tick\/(order|orders|buy)|activation-codes\/[^/]+\/purchase)(\?|$)/;
+
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
+  if (options.method === 'POST' && myPerks().hasPromos && PURCHASE.test(endpoint)) {
+    const code = await promptDialog({ title: 'Have a promo code?', message: 'Type it here, or leave empty and continue.', label: 'Promo code (optional)', confirmText: 'Continue', cancelText: 'Cancel purchase' });
+    if (code === null) throw new Error('Purchase cancelled. You were not charged.');
+    if (code) headers.set('x-promo-code', code.toUpperCase());
+  }
   const token = getAuthToken();
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
