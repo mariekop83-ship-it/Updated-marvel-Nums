@@ -49,13 +49,11 @@ export const WelcomePopup: React.FC<{ page: string }> = ({ page }) => {
 /** The newest 3 announcements, one at a time, fading to the next every 6 seconds. */
 export const AnnouncementsStrip: React.FC = () => {
   const [list, setList] = useState<{ id: string; title: string; message: string; images?: string[]; source?: string }[]>([]);
-  const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('ann-hidden') || '[]'); } catch { return []; } });
   const [at, setAt] = useState(0);
   useEffect(() => { x.get<{ announcements: any[] }>('/api/announcements').then(r => setList(r.announcements)).catch(() => {}); }, []);
-  // Only your newest post shows (older ones no longer mix in). Each of its pictures is one slide.
-  const open = list.filter(a => !hidden.includes(a.id));
-  const post = list.find(a => a.source === 'admin') || open[0];
-  const shown = !post || hidden.includes(post.id) ? [] : (post.images?.length ? post.images : ['']).map(image => ({ ...post, image }));
+  // Only your newest post shows. Each of its pictures is one slide. Customers cannot close it.
+  const post = list.find(a => a.source === 'admin') || list[0];
+  const shown = !post ? [] : (post.images?.length ? post.images : ['']).map(image => ({ ...post, image }));
   const now = shown.length ? at % shown.length : 0;
   useEffect(() => {
     if (shown.length < 2) return;
@@ -63,7 +61,6 @@ export const AnnouncementsStrip: React.FC = () => {
     return () => clearTimeout(t);
   }, [now, shown.length]);
   if (!shown.length) return null;
-  const hide = (id: string) => { const n = [...hidden, id].slice(-50); setHidden(n); try { localStorage.setItem('ann-hidden', JSON.stringify(n)); } catch { /* ignore */ } };
   return (
     <div>
       {/* Same grid cell for all, so the page does not jump when the slide changes */}
@@ -71,11 +68,10 @@ export const AnnouncementsStrip: React.FC = () => {
         {shown.map((a, i) => (
           <div key={i} aria-hidden={i !== now} className={`relative col-start-1 row-start-1 min-w-0 transition-all duration-1000 ease-out ${i === now ? 'opacity-100 scale-100' : 'opacity-0 scale-105 invisible'}`}>
             {a.image && <img src={a.image} alt={a.title} className="w-full" />}
-            <div className="p-3.5 pr-10">
+            <div className="p-3.5">
               <div className="text-sm font-bold text-slate-50">{a.title}</div>
               {a.message && <p className="text-xs text-slate-300 mt-0.5 whitespace-pre-wrap break-words">{a.message}</p>}
             </div>
-            <button onClick={() => hide(a.id)} aria-label="Dismiss" className="absolute top-2 right-2 p-1 rounded-lg bg-slate-900 text-slate-400"><X className="w-4 h-4" /></button>
           </div>
         ))}
       </div>
