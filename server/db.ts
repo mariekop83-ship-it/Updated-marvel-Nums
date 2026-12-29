@@ -754,9 +754,9 @@ class Database {
     const code = this.data.extras.find(x => x.id === input.codeId && x.type === 'activation_code' && x.packageId === input.packageId && x.status === 'available');
     if (!user || !pkg || !code) return { ok: false, error: 'This package is no longer available. Please refresh and try again.' };
     if (user.isRestricted) return { ok: false, error: 'Your account is restricted and cannot buy right now.' };
-    if (Number(user.balance) < Number(pkg.sellingPrice)) return { ok: false, error: 'Insufficient wallet balance.' };
+    if (Number(user.balance) < Number(input.transaction.amount)) return { ok: false, error: 'Insufficient wallet balance.' };
     const now = Date.now();
-    user.balance = Number(user.balance) - Number(pkg.sellingPrice);
+    user.balance = Number(user.balance) - Number(input.transaction.amount);
     code.status = 'sold'; code.soldAt = now; code.soldTo = user.id; code.purchaseId = input.purchase.id;
     code.updatedAt = now;
     this.data.extras.push(input.purchase);

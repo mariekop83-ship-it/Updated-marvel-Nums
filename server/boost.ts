@@ -1,3 +1,4 @@
+import { deal } from './perks.js';
 import { usdRate } from './addons.js';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { db, BoostOrder, BoostServerConfig, BoostStatus, User } from './db.js';
@@ -270,7 +271,7 @@ export function registerBoostRoutes(app: Express, deps: Deps) {
     if (db.getBoostOrdersByUser(user.id).some(o => o.serverId === id && o.serviceId === svc!.id && o.link === link && ['REVIEW', 'PENDING', 'IN_PROGRESS'].includes(o.status))) {
       return res.status(400).json({ error: 'You already have a running order for this link and service. Please wait until it finishes.' });
     }
-    const charge = chargeFor(svc, cfg, qty);
+    const charge = deal(req, res, chargeFor(svc, cfg, qty)); if (charge === null) return;
     const cost = costFor(svc, cfg, qty);
     if (user.balance < charge) {
       return res.status(400).json({ error: `Insufficient wallet balance. This order costs ₦${charge.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: charge, currentBalance: user.balance });

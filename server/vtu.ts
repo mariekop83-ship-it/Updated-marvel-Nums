@@ -1,3 +1,4 @@
+import { deal } from './perks.js';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { applyAdjust } from './priceAdjust.js';
 import { featureOn } from './pricingCore.js';
@@ -158,6 +159,8 @@ export function registerVtuRoutes(app: Express, deps: Deps) {
       return res.status(400).json({ error: 'The purchase could not be completed and you were not charged.' });
     }
     if (user.isRestricted) return res.status(403).json({ error: 'Your account is restricted and cannot buy right now. Please contact support.' });
+
+    if (o.kind !== 'airtime') { const paid = deal(req, res, o.charge); if (paid === null) return; o.charge = paid; }
 
     const order: VtuOrder = { id: newId('vtu'), userId: user.id, kind: o.kind, target: o.target, label: o.label, charged: o.charge, cost: o.cost, status: 'pending', ref, providerRef: '', providerMessage: '', createdAt: Date.now() };
     db.addVtuOrder(order);

@@ -1,3 +1,4 @@
+import { deal } from './perks.js';
 import type { Express, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { db, User, TickPackage, TickOrder, WebsiteListing } from './db.js';
@@ -74,7 +75,7 @@ export function registerTickWebsiteRoutes(app: Express, deps: Deps) {
     const dup = db.getTickOrdersByUser(user.id).find(o => o.username.toLowerCase() === username.toLowerCase() && o.months === pkg.months && o.createdAt > Date.now() - 15_000);
     if (dup) return res.json({ ok: true, repeated: true, order: shapeOrder(dup) });
 
-    const price = round2(pkg.price);
+    const price = deal(req, res, round2(pkg.price)); if (price === null) return;
     const fresh = db.getUserById(user.id);
     if (!fresh || fresh.balance < price) {
       const bal = fresh?.balance ?? 0;

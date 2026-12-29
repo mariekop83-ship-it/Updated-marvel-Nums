@@ -1,3 +1,4 @@
+import { deal } from './perks.js';
 import type { Express, Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { db, User, SmsOrder } from './db.js';
@@ -368,6 +369,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
       if (!svc) return res.status(404).json({ error: 'That service is no longer available.' });
       const cName = (await countriesFor(sv)).find(c => c.id === country)?.name || country;
       const p = sell(smsConfig(), 'num', svc.usd, { name: svc.name, country });
+      { const paid = deal(req, res, p.price); if (paid === null) return; p.price = paid; }
       const order = base(user.id, ref, 'number', p.price, svc.usd);
       Object.assign(order, { server: sv, countryCode: country, countryName: cName, serviceId: service, serviceName: svc.name });
       db.addSmsOrder(order);
@@ -443,6 +445,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
       const item = (await emailList(server, domain, site, smsConfig())).find(x => x.id === (server === 1 ? serviceId : domain));
       if (!item) return res.status(404).json({ error: 'That option is no longer available.' });
       if (!(item.count > 0)) return res.status(409).json({ error: 'Out of stock right now. Try another one.' });
+      { const paid = deal(req, res, item.price); if (paid === null) return; item.price = paid; }
       const order = base(user.id, ref, 'email', item.price, item.usd);
       Object.assign(order, { server, serviceId: server === 1 ? serviceId : '', serviceName: server === 1 ? item.name : site, domain, site: server === 2 ? site : '' });
       db.addSmsOrder(order);
@@ -520,6 +523,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
         Object.assign(order, { provider: 0, countryCode: country, serviceCode: code, serviceName: row.name, durationPreset: preset, durationHours: PRESET_HOURS[preset] });
         q = { service_code: code, country_code: country.toUpperCase(), duration_preset: preset }; path = '/per-service/buy'; label = row.name;
       }
+      { const paid = deal(req, res, order.price); if (paid === null) return; order.price = paid; }
       db.addSmsOrder(order);
       const r = await chargeAndCall(res, user, order, async () => {
         const d = await call(path, q, 30_000); const id = d.id ?? d.rental_id;
@@ -570,6 +574,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
         price = opt.price; hours = opt.hours; q = { rental_id: o.supplierId, duration_preset: val }; path = '/per-service/renew';
       }
       if (user.isRestricted) return res.status(403).json({ error: 'Your account is restricted and cannot buy right now.' });
+      { const paid = deal(req, res, price); if (paid === null) return; price = paid; }
       const after = charge(user.id, price);
       if (!after) return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${price.toLocaleString()}.` });
       let d: any;
