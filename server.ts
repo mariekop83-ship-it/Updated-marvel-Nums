@@ -1814,7 +1814,7 @@ app.post('/api/products/:id/buy', requireAuth, (req, res) => {
   if (p.stockMode === 'limited' && db.countActivePurchases(p.id) >= p.stockLimit) {
     return res.status(409).json({ error: 'Sorry, this item is sold out.' });
   }
-  const paid = deal(req, res, p.price); if (paid === null) return;
+  const paid = deal(req, res, p.price, true); if (paid === null) return;
   if (user.balance < paid) {
     return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${paid.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: paid, currentBalance: user.balance });
   }
