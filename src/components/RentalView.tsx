@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, Loader2, RefreshCw, X, ShoppingCart, Phone, MessageSquareText } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, BackButton, EmptyState, FocusCard, Chips } from './ui/PageKit';
@@ -64,7 +65,7 @@ const Browse: React.FC<Props & { mode: 'number' | 'service'; onBought: () => voi
   };
 
   if (pick) {
-    const short = walletBalance < pick.price;
+    const short = walletBalance + myPerks().maxOff < pick.price;
     return (
       <FocusCard>
         <BackButton onClick={() => setPick(null)} />

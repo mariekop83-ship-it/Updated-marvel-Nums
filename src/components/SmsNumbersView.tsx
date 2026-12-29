@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Smartphone, Loader2, RefreshCw, X, MessageSquareText, Search, ShoppingCart, Lock } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, BackButton, EmptyState, FocusCard, SearchBox } from './ui/PageKit';
@@ -76,7 +77,7 @@ const Buy: React.FC<Props & { onBought: () => void }> = ({ walletBalance, onOpen
   useEffect(() => { if (pick) setTimeout(() => document.getElementById('sms-confirm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }, [pick]);
 
   if (pick) {
-    const short = walletBalance < pick.price;
+    const short = walletBalance + myPerks().maxOff < pick.price;
     return (
       <div id="sms-confirm" style={{ scrollMarginTop: 80 }}><FocusCard>
         <BackButton onClick={() => setPick(null)} />

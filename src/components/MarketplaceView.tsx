@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Store, Search, ChevronLeft, Loader2, Globe, ShoppingCart, History, ShoppingBag, Copy, Check, Wallet, Minus, Plus } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, BackButton, EmptyState, FocusCard, SearchBox } from './ui/PageKit';
@@ -142,7 +143,7 @@ const Buy: React.FC<{ item: MergedItem; onBack: () => void; onBought: (o: Market
   const [error, setError] = useState('');
   const max = Math.min(MAX_QTY, item.stock ?? MAX_QTY);
   const total = Math.round(item.price * qty * 100) / 100;
-  const short = walletBalance < total;
+  const short = walletBalance + myPerks().maxOff < total;
 
   const submit = async () => {
     setBusy(true); setError('');

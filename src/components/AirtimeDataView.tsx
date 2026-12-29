@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Zap, Phone, Wifi, Tv, History, Loader2, CheckCircle2 } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, EmptyState, Chips } from './ui/PageKit';
@@ -102,7 +103,7 @@ const Form: React.FC<Props & { kind: 'airtime' | 'data' | 'tv'; status: Status; 
     setBusy(false);
   };
 
-  const short = total > 0 && walletBalance < total;
+  const short = total > 0 && walletBalance + myPerks().maxOff < total;
   const input = 'w-full rounded-xl bg-slate-900 border border-slate-800 focus:border-emerald-500 outline-none px-3.5 py-3 text-sm text-slate-50 placeholder:text-slate-500';
   const lab = 'block text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1';
 

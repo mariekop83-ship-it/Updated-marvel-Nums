@@ -39,11 +39,9 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ onOpenFundWallet, ac
   const path = usePath();
   const feats = useFeatures();
   // The More tools are looked up the first time the menu is opened
-  const [wantMore, setWantMore] = useState(false);
-  const more = useMoreItems(wantMore);
+  const more = useMoreItems(true); // loaded before the first tap, so every button is ready together
 
   useEffect(() => { setOpen(false); }, [path]);
-  useEffect(() => { if (open) setWantMore(true); }, [open]);
   useEffect(() => {
     const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener('resize', onResize);
@@ -132,7 +130,7 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ onOpenFundWallet, ac
               opacity: open ? 1 : 0,
               pointerEvents: open ? 'auto' : 'none',
               transition: 'transform 320ms cubic-bezier(.34,1.56,.64,1), opacity 200ms ease',
-              transitionDelay: open ? `${i * 30}ms` : '0ms'
+              transitionDelay: '0ms'
             }}
           >
             <button
@@ -141,7 +139,7 @@ export const FloatingMenu: React.FC<FloatingMenuProps> = ({ onOpenFundWallet, ac
               onClick={() => { setOpen(false); tool.run(); }}
               aria-label={tool.title}
               style={{ width: BTN, height: BTN }}
-              className={`relative rounded-full ring-1 shadow-lg shadow-slate-900/25 flex items-center justify-center active:scale-90 hover:bg-emerald-500 hover:text-white ${tool.more ? 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/40' : 'bg-slate-900 text-emerald-600 ring-slate-700'}`}
+              className={`relative rounded-full ring-1 shadow-lg shadow-slate-900/25 flex items-center justify-center active:scale-90 hover:bg-emerald-500 hover:text-white bg-slate-900 text-emerald-600 ring-slate-700`}
             >
               <tool.icon className="w-5 h-5" />
               {tool.badge ? (

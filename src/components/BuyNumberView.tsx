@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useState, useEffect } from 'react';
 import {
   PhoneCall,
@@ -189,7 +190,7 @@ export const BuyNumberView: React.FC<BuyNumberViewProps> = ({
       return;
     }
 
-    if (walletBalance < buyPrice) {
+    if (walletBalance + myPerks().maxOff < buyPrice) {
       askToFund(buyPrice);
       return;
     }
@@ -514,7 +515,7 @@ export const BuyNumberView: React.FC<BuyNumberViewProps> = ({
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              {user && walletBalance < buyPrice ? (
+              {user && walletBalance + myPerks().maxOff < buyPrice ? (
                 <button
                   onClick={onOpenFundWallet}
                   className="w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-50 font-bold text-xs transition-all shadow-lg shadow-amber-500/20"

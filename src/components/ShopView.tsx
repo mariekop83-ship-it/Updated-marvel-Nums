@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Wrench, ShoppingBag, Check, Copy, ExternalLink, X, PlayCircle, Package, Loader2, Wallet, BookOpen } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, EmptyState, useModalBehavior } from './ui/PageKit';
@@ -237,11 +238,11 @@ export const ShopView: React.FC<ShopViewProps> = ({ category, walletBalance, onO
           </div>
           <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs space-y-1.5 text-slate-400">
             <div className="flex justify-between"><span>Your wallet</span><b className="font-mono text-slate-50">{money(walletBalance)}</b></div>
-            <div className="flex justify-between"><span>After purchase</span><b className={`font-mono ${walletBalance < confirm.price ? 'text-rose-700' : 'text-slate-50'}`}>{money(Math.max(0, walletBalance - confirm.price))}</b></div>
+            <div className="flex justify-between"><span>After purchase</span><b className={`font-mono ${walletBalance + myPerks().maxOff < confirm.price ? 'text-rose-700' : 'text-slate-50'}`}>{money(Math.max(0, walletBalance - confirm.price))}</b></div>
           </div>
           {buyError && <p className="mt-3 text-xs text-rose-700">{buyError}</p>}
           <div className="mt-4 flex gap-2">
-            {walletBalance < confirm.price ? (
+            {walletBalance + myPerks().maxOff < confirm.price ? (
               <button onClick={() => { setConfirm(null); onOpenFundWallet(); }} className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold">Fund wallet</button>
             ) : (
               <button onClick={buy} disabled={buying} className="flex-1 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2">

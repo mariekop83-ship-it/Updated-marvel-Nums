@@ -1,3 +1,4 @@
+import { AdminPerks } from './AdminPerks';
 import React, { useState, useEffect } from 'react';
 import {
   BadgeCheck,
@@ -92,7 +93,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
 
   // Active Admin Tab
   const [adminTab, setAdminTab] = useState<
-    'dashboard' | 'reports' | 'lookup' | 'bot' | 'pictures' | 'tools' | 'boost' | 'market' | 'logos' | 'funding' | 'customers' | 'orders' | 'methods' | 'servers' | 'diagnostics' | 'telegram' | 'support' | 'gateways' | 'activity' | 'security' | 'database' | 'sms' | 'vtu' | 'tick' | 'websites' | 'activationCodes' | 'tutorials' | 'popup' | 'prices' | 'pricing' | 'rate' | 'features' | 'livechat' | 'partners'
+    'dashboard' | 'reports' | 'lookup' | 'bot' | 'pictures' | 'tools' | 'boost' | 'market' | 'logos' | 'funding' | 'customers' | 'orders' | 'methods' | 'servers' | 'diagnostics' | 'telegram' | 'support' | 'gateways' | 'activity' | 'security' | 'database' | 'sms' | 'vtu' | 'tick' | 'websites' | 'activationCodes' | 'tutorials' | 'popup' | 'prices' | 'pricing' | 'rate' | 'features' | 'livechat' | 'partners' | 'perks'
   >('dashboard');
 
   // State
@@ -504,6 +505,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
       { id: 'tools', label: 'Tools', icon: Wrench, badge: null },
       { id: 'servers', label: 'Number Servers', icon: Power, badge: null },
       { id: 'rate', label: 'Dollar Rate', icon: Tags, badge: null },
+      { id: 'perks', label: 'Promos & Top Users', icon: Tags, badge: null },
       { id: 'pricing', label: 'Pricing Rules', icon: Tags, badge: null },
       { id: 'features', label: 'Features On/Off', icon: Power, badge: null },
       { id: 'prices', label: 'Price Manager', icon: Tags, badge: null },
@@ -1337,6 +1339,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           {adminTab === 'tutorials' && <AdminTutorials />}
           {adminTab === 'popup' && <AdminPopup />}
           {adminTab === 'prices' && <AdminPrices />}
+          {adminTab === 'perks' && <AdminPerks />}
           {adminTab === 'pricing' && <AdminPricing />}
           {adminTab === 'rate' && <AdminRate />}
           {adminTab === 'features' && <AdminFeatures />}

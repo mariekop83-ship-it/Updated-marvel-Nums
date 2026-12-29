@@ -1,3 +1,4 @@
+import { usePerks, MyPerks } from '../myPerks';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   LayoutDashboard, PhoneCall, MessageSquareText, Clock, Wallet, UserRound, Bell, Plus,
@@ -52,6 +53,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { brandName, partner } = useConfig();
   const feats = useFeatures();
   const path = usePath();
+  const perks = usePerks(() => api.raw<MyPerks>('/perks'));
+  const [seen, setSeen] = useState('');
   const [bellOpen, setBellOpen] = useState(false);
   const [resent, setResent] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
@@ -169,6 +172,14 @@ export const AppShell: React.FC<AppShellProps> = ({
             </button>
           </div>
         )}
+
+        {perks.note && seen !== perks.note.id && localStorage.getItem('note') !== perks.note.id && (
+          <div className="flex items-start gap-3 px-4 sm:px-8 py-3 bg-emerald-500 text-white text-sm font-semibold">
+            <span className="flex-1">{perks.note.message}</span>
+            <button aria-label="Close message" onClick={() => { localStorage.setItem('note', perks.note!.id); setSeen(perks.note!.id); }}>✕</button>
+          </div>
+        )}
+        {perks.discount > 0 && <div className="px-4 py-2 text-center text-sm font-semibold bg-amber-400/15 text-amber-700">₦{perks.discount.toLocaleString()} off every purchase, taken at checkout</div>}
 
         <InstallBanner brand={brandName} />
         {user.isRestricted && (

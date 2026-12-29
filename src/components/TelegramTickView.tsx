@@ -1,3 +1,4 @@
+import { myPerks } from '../myPerks';
 import React, { useCallback, useEffect, useState } from 'react';
 import { BadgeCheck, Loader2, Send } from 'lucide-react';
 import { Page, PageHeader, WalletChip, Tabs, EmptyState } from './ui/PageKit';
@@ -41,7 +42,7 @@ export const TelegramTickView: React.FC<Props> = ({ walletBalance, onOpenFundWal
     setBusy(false);
   };
 
-  const short = !!pkg && walletBalance < pkg.price;
+  const short = !!pkg && walletBalance + myPerks().maxOff < pkg.price;
   const input = 'w-full rounded-xl bg-slate-900 border border-slate-800 focus:border-emerald-500 outline-none px-3.5 py-3 text-sm text-slate-50 placeholder:text-slate-500';
 
   return (
