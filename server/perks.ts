@@ -15,9 +15,9 @@ const pending: Record<string, number> = {};   // codes being used by purchases s
  * Returns what the customer really pays. Returns null when the promo code is bad (the error is already sent).
  * A code is only counted as used when the purchase succeeds.
  */
-export function deal(req: Request, res: Response, price: number): number | null {
+export function deal(req: Request, res: Response, price: number, discounted = false): number | null {
   const cfg = load();
-  let pay = price - (Number(cfg.discount) || 0);
+  let pay = price - (discounted ? Number(cfg.discount) || 0 : 0); // store discount: Marketplace, Working Pictures and Tools only
   const code = String(req.headers['x-promo-code'] || '').trim().toUpperCase();
   if (code) {
     const userId = (req as any).user.id as string;

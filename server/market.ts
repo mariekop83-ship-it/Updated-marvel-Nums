@@ -414,7 +414,7 @@ export function registerMarketRoutes(app: Express, deps: Deps) {
       if (!p || !p.isActive) return res.status(404).json({ error: 'This item is not available.' });
       const user = db.getUserById(authUser.id)!;
       if (user.isRestricted) return res.status(403).json({ error: 'Your account is restricted and cannot buy right now. Please contact support.' });
-      const charge = deal(req, res, round2(p.price * qty)); if (charge === null) return;
+      const charge = deal(req, res, round2(p.price * qty), true); if (charge === null) return;
       if (manualStockCount(p.id) < qty) return res.status(409).json({ error: 'Sorry, there is not enough left of this item.' });
       if (user.balance < charge) return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${charge.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: charge, currentBalance: user.balance });
       const items = db.takeMarketStock(p.id, qty, orderId)!;
@@ -433,7 +433,7 @@ export function registerMarketRoutes(app: Express, deps: Deps) {
     if (!item.inStock || (item.stock !== null && item.stock < qty)) return res.status(409).json({ error: 'Sorry, there is not enough left of this item.' });
 
     const unit = sellPrice(cfg, item);
-    const charge = deal(req, res, round2(unit * qty)); if (charge === null) return;
+    const charge = deal(req, res, round2(unit * qty), true); if (charge === null) return;
     const user = db.getUserById(authUser.id)!;
     if (user.isRestricted) return res.status(403).json({ error: 'Your account is restricted and cannot buy right now. Please contact support.' });
     if (user.balance < charge) return res.status(400).json({ error: `Insufficient wallet balance. This costs ₦${charge.toLocaleString()} but you have ₦${user.balance.toLocaleString()}. Please fund your wallet.`, requiredAmount: charge, currentBalance: user.balance });
