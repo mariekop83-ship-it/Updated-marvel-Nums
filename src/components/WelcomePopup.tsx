@@ -46,13 +46,38 @@ export const WelcomePopup: React.FC<{ page: string }> = ({ page }) => {
   return show && cfg ? <Card c={cfg} onClose={() => setShow(false)} /> : null;
 };
 
+/** The newest 3 announcements, one at a time, fading to the next every 6 seconds. */
 export const AnnouncementsStrip: React.FC = () => {
-  const [list, setList] = useState<{ id: string; title: string; message: string }[]>([]);
+  const [list, setList] = useState<{ id: string; title: string; message: string; image?: string; source?: string }[]>([]);
   const [hidden, setHidden] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('ann-hidden') || '[]'); } catch { return []; } });
+  const [at, setAt] = useState(0);
   useEffect(() => { x.get<{ announcements: any[] }>('/api/announcements').then(r => setList(r.announcements)).catch(() => {}); }, []);
-  const shown = list.filter(a => !hidden.includes(a.id)).slice(0, 2);
+  // Your own posts come before automatic stock alerts
+  const shown = list.filter(a => !hidden.includes(a.id)).sort((a, b) => Number(b.source === 'admin') - Number(a.source === 'admin')).slice(0, 3);
+  const now = shown.length ? at % shown.length : 0;
+  useEffect(() => {
+    if (shown.length < 2) return;
+    const t = setTimeout(() => setAt(now + 1), 6000);
+    return () => clearTimeout(t);
+  }, [now, shown.length]);
   if (!shown.length) return null;
   const hide = (id: string) => { const n = [...hidden, id].slice(-50); setHidden(n); try { localStorage.setItem('ann-hidden', JSON.stringify(n)); } catch { /* ignore */ } };
-  return <div className="space-y-2">{shown.map(a => (
-    <div key={a.id} className="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30"><div className="flex-1 min-w-0"><div className="text-sm font-bold text-slate-50">{a.title}</div>{a.message && <p className="text-xs text-slate-300 mt-0.5">{a.message}</p>}</div><button onClick={() => hide(a.id)} aria-label="Dismiss" className="p-1 rounded-lg hover:bg-slate-800 text-slate-400"><X className="w-4 h-4" /></button></div>))}</div>;
+  return (
+    <div>
+      {/* Same grid cell for all, so the page does not jump when the slide changes */}
+      <div className="grid overflow-hidden rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
+        {shown.map((a, i) => (
+          <div key={a.id} aria-hidden={i !== now} className={`relative col-start-1 row-start-1 min-w-0 transition-all duration-1000 ease-out ${i === now ? 'opacity-100 scale-100' : 'opacity-0 scale-105 invisible'}`}>
+            {a.image && <img src={a.image} alt={a.title} className="w-full" />}
+            <div className="p-3.5 pr-10">
+              <div className="text-sm font-bold text-slate-50">{a.title}</div>
+              {a.message && <p className="text-xs text-slate-300 mt-0.5 whitespace-pre-wrap break-words">{a.message}</p>}
+            </div>
+            <button onClick={() => hide(a.id)} aria-label="Dismiss" className="absolute top-2 right-2 p-1 rounded-lg bg-slate-900 text-slate-400"><X className="w-4 h-4" /></button>
+          </div>
+        ))}
+      </div>
+      {shown.length > 1 && <div className="flex justify-center gap-2 pt-2">{shown.map((a, i) => <button key={a.id} aria-label={`Show message ${i + 1}`} onClick={() => setAt(i)} className={`h-2 rounded-full transition-all ${i === now ? 'w-6 bg-emerald-500' : 'w-2 bg-slate-700'}`} />)}</div>}
+    </div>
+  );
 };

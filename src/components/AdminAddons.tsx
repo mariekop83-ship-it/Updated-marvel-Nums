@@ -51,14 +51,29 @@ export const AdminTutorials: React.FC = () => <Crud title="Tutorials" sub="Free 
   empty={{ title: '', description: '', category: 'General', videoUrl: '', linkUrl: '', imageUrls: '', sortOrder: '', published: true }}
   fields={[{ key: 'title', label: 'Title' }, { key: 'category', label: 'Category' }, { key: 'description', label: 'Steps or description', type: 'area' }, { key: 'videoUrl', label: 'Video link (YouTube or .mp4, optional)' }, { key: 'linkUrl', label: 'Full guide link (optional)' }, { key: 'imageUrls', label: 'Picture links (one per line, optional)', type: 'lines' }, { key: 'sortOrder', label: 'Order', type: 'num' }, { key: 'published', label: 'Visible to customers', type: 'bool' }]} />;
 
+/** Shrinks a phone photo so the dashboard stays fast. */
+const shrink = (file: File) => new Promise<string>((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onerror = () => reject(new Error('Could not open that picture.'));
+  img.onload = () => {
+    const k = Math.min(1, 1000 / img.width, 1000 / img.height);
+    const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+    const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    resolve(c.toDataURL('image/jpeg', 0.8));
+  };
+  img.src = url;
+});
+
 // ============================================================ Welcome pop-up + announcements
 export const AdminPopup: React.FC = () => {
   const [d, load] = useLoad<{ settings: any; defaults: any }>('/api/admin/welcome-popup');
-  const [f, setF] = useState<any>(null); const [anns, loadA] = useLoad<{ announcements: any[] }>('/api/admin/announcements'); const [a, setA] = useState({ title: '', message: '', level: 'info', days: '7' });
+  const [f, setF] = useState<any>(null); const [anns, loadA] = useLoad<{ announcements: any[] }>('/api/admin/announcements'); const [a, setA] = useState({ title: '', message: '', level: 'info', days: '7', image: '' });
   useEffect(() => { if (d) setF(d.settings); }, [d]);
   const save = async () => { try { await x.put('/api/admin/welcome-popup', f); await load(); await noticeDialog({ title: 'Saved', message: 'The welcome pop-up is updated.' }); } catch (e) { fail(e); } };
   const reset = async () => { if (!(await confirmDialog({ title: 'Restore default texts?', message: 'Your channel link is kept.', confirmText: 'Restore' }))) return; try { await x.post('/api/admin/welcome-popup/reset', {}); load(); } catch (e) { fail(e); } };
-  const post = async () => { try { await x.post('/api/admin/announcements', a); setA({ title: '', message: '', level: 'info', days: '7' }); loadA(); } catch (e) { fail(e); } };
+  const post = async () => { try { await x.post('/api/admin/announcements', a); setA({ title: '', message: '', level: 'info', days: '7', image: '' }); loadA(); } catch (e) { fail(e); } };
   const rm = async (id: string) => { try { await x.del(`/api/admin/announcements/${id}`); loadA(); } catch (e) { fail(e); } };
   if (!f) return <Skel h="h-96" />;
   const t = (k: string, l: string, area?: boolean) => <Field label={l}>{area ? <textarea rows={2} value={f[k] || ''} onChange={e => setF({ ...f, [k]: e.target.value })} className={inputCls} /> : <input value={f[k] || ''} onChange={e => setF({ ...f, [k]: e.target.value })} className={inputCls} />}</Field>;
@@ -80,7 +95,9 @@ export const AdminPopup: React.FC = () => {
       <Title title="Announcements" sub="Shown on customers' dashboards. Stock alerts also appear here automatically." />
       <div className={card + ' space-y-3'}>
         <input value={a.title} onChange={e => setA({ ...a, title: e.target.value })} placeholder="Title" maxLength={120} className={inputCls} />
-        <textarea value={a.message} onChange={e => setA({ ...a, message: e.target.value })} placeholder="Message" rows={2} maxLength={600} className={inputCls} />
+        <textarea value={a.message} onChange={e => setA({ ...a, message: e.target.value })} placeholder="Message" rows={6} maxLength={2000} className={inputCls} />
+        <Field label="Picture (optional)"><input type="file" accept="image/*" className="text-xs text-slate-400" onChange={e => { const file = e.target.files?.[0]; if (file) shrink(file).then(image => setA(v => ({ ...v, image }))).catch(fail); e.target.value = ''; }} /></Field>
+        {a.image && <div><img src={a.image} alt="" className="w-full rounded-xl" /><button type="button" onClick={() => setA({ ...a, image: '' })} className="text-xs font-bold text-rose-700 pt-2">Remove picture</button></div>}
         <div className="grid grid-cols-2 gap-3"><Select value={a.level} onChange={v => setA({ ...a, level: v })} className="!bg-slate-950" options={[{ value: 'info', label: 'Information' }, { value: 'success', label: 'Good news' }, { value: 'warning', label: 'Warning' }]} /><Select value={a.days} onChange={v => setA({ ...a, days: v })} className="!bg-slate-950" options={[{ value: '1', label: 'For 1 day' }, { value: '3', label: 'For 3 days' }, { value: '7', label: 'For 7 days' }, { value: '30', label: 'For 30 days' }]} /></div>
         <button onClick={post} className={primaryBtn}><Send className="w-4 h-4" /> Post announcement</button>
         {(anns?.announcements || []).map(n => (<div key={n.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs"><div className="min-w-0"><div className="font-bold text-slate-50 truncate">{n.title}</div><div className="text-slate-500 truncate">{n.message}</div></div><button onClick={() => rm(n.id)} aria-label="Delete" className="p-2 rounded-lg hover:bg-slate-800 text-rose-700 shrink-0"><Trash2 className="w-4 h-4" /></button></div>))}

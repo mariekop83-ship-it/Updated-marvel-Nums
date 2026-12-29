@@ -15,8 +15,9 @@ export const AdminPerks: React.FC = () => {
   const [picked, setPicked] = useState<string[]>([]);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
+  const [subject, setSubject] = useState('');
   const run = (path: string, method = 'GET', body?: unknown, ok = 'Saved') =>
-    api.raw('/admin/perks' + path, method, body).then(r => { setD(r); setMsg(method === 'GET' ? '' : ok); }).catch(e => setMsg(e.message));
+    api.raw('/admin/perks' + path, method, body).then(r => { setD(r); setMsg(method === 'GET' ? '' : r.sent !== undefined ? `Emails sent: ${r.sent}. Failed: ${r.failed}.` : ok); }).catch(e => setMsg(e.message));
   useEffect(() => { run(''); }, []);
   if (!d) return <p className="text-slate-400">{msg || 'Loading…'}</p>;
   const labels = { code: 'Code (e.g. MARVEL200)', amount: 'Amount off (₦)', maxUses: 'Total uses allowed', perUser: 'Limit per person' };
@@ -57,10 +58,12 @@ export const AdminPerks: React.FC = () => {
           </label>
         ))}
         {!d.top.length && <p className="text-sm text-slate-500">No purchases yet.</p>}
-        <input className={input} placeholder="Or type one customer's email" value={email} onChange={e => setEmail(e.target.value)} />
-        <textarea className={input} rows={3} placeholder="Message shown at the top of their app" value={note} onChange={e => setNote(e.target.value)} />
-        <div className="flex gap-2">
-          <button className={btn} onClick={() => note.trim() && run('/notify', 'POST', { ids: picked, email, message: note }, 'Message sent')}>Send</button>
+        <input className={input} placeholder="Or type customer emails, separated by commas" value={email} onChange={e => setEmail(e.target.value)} />
+        <input className={input} placeholder="Email subject (for email only)" value={subject} onChange={e => setSubject(e.target.value)} />
+        <textarea className={input} rows={6} placeholder="Your message" value={note} onChange={e => setNote(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <button className={btn} onClick={() => note.trim() && run('/notify', 'POST', { ids: picked, email, message: note }, 'Message sent')}>Send in app</button>
+          <button className={plain} onClick={() => note.trim() && run('/email', 'POST', { ids: picked, email, subject, message: note }, 'Email sent')}>Send by email only</button>
           <button className={plain} onClick={() => run('/notify', 'POST', { ids: picked, email, message: '' }, 'Message removed')}>Remove message</button>
         </div>
       </div>

@@ -148,7 +148,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     ) : notifications.slice(0, 10).map(n => (
                       <div key={n.id} className="px-4 py-3">
                         <div className="text-sm font-semibold text-slate-50">{n.title}</div>
-                        <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">{n.message}</div>
+                        <div className="text-xs text-slate-400 mt-0.5 leading-relaxed whitespace-pre-wrap">{n.message}</div>
                         <div className="text-[11px] text-slate-600 mt-1">{new Date(n.createdAt).toLocaleString()}</div>
                       </div>
                     ))}
@@ -175,7 +175,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {perks.note && seen !== perks.note.id && localStorage.getItem('note') !== perks.note.id && (
           <div className="flex items-start gap-3 px-4 sm:px-8 py-3 bg-emerald-500 text-white text-sm font-semibold">
-            <span className="flex-1">{perks.note.message}</span>
+            <span className="flex-1 whitespace-pre-wrap">{perks.note.message}</span>
             <button aria-label="Close message" onClick={() => { localStorage.setItem('note', perks.note!.id); setSeen(perks.note!.id); }}>✕</button>
           </div>
         )}
