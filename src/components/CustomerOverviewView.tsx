@@ -63,8 +63,8 @@ export const CustomerOverviewView: React.FC<CustomerOverviewViewProps> = ({
     <div className="space-y-6 sm:space-y-8 max-w-5xl mx-auto pb-10">
       <AnnouncementsStrip />
       {/* 1. WALLET CARD */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#06231b] via-[#0a3d2e] to-[#0f6b4c] text-white shadow-xl shadow-emerald-900/20 p-5 sm:p-7">
-        <div className="pointer-events-none absolute -top-28 -right-20 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(110,231,183,0.22),transparent_65%)]" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-800 via-emerald-600 to-emerald-500 text-white shadow-xl shadow-emerald-700/25 p-5 sm:p-7">
+        <div className="pointer-events-none absolute -top-28 -right-20 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.18),transparent_65%)]" />
 
         <div className="relative flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -87,7 +87,7 @@ export const CustomerOverviewView: React.FC<CustomerOverviewViewProps> = ({
         </div>
 
         <div className="relative mt-6 grid grid-cols-2 gap-3">
-          <button id="overview-fund-btn" onClick={onOpenFundWallet} className="py-3 rounded-2xl bg-white text-[#0a3d2e] text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
+          <button id="overview-fund-btn" onClick={onOpenFundWallet} className="py-3 rounded-2xl bg-white text-emerald-700 text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
             <Plus className="w-4 h-4" /> Fund wallet
           </button>
           <button id="overview-buy-btn" onClick={() => onNavigate('buy')} className="py-3 rounded-2xl bg-white/10 border border-white/15 text-white text-sm font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform">
