@@ -1,0 +1,9 @@
+Marvel Nums - API for more services
+No new packages, no new environment variables. Copy these files over the same paths, then redeploy.
+
+NEW
+  server/apiV1.ts                  API endpoints for numbers, boosting, tools, pictures, temp email,
+                                   rentals, websites (listing only) and Telegram Tick
+CHANGED
+  server/partners.ts               switches the new endpoints on
+  src/components/PartnerApi.tsx    docs page
