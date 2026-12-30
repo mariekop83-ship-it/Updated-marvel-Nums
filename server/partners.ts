@@ -15,6 +15,7 @@ import { db, ExtraDoc, Transaction, User } from './db.js';
 import { Deps, newId, round2, cleanText, notify, alertAdmin, authUser } from './addons.js';
 import { signToken, hashOneTimeToken, rateLimit } from './security.js';
 import { sendEmail, BRAND } from './mailer.js';
+import { registerApiV1 } from './apiV1.js';
 
 // ------------------------------------------------------------------ settings
 export const PARTNER_DEFAULTS = {
@@ -489,6 +490,7 @@ export function registerPartnerRoutes(app: Express, { requireAuth, requireAdmin,
     if (!o || o.userId !== user.id) return apiError(res, 404, 'not_found', 'Order not found.');
     res.json({ ok: true, mode: 'live', order: orderShape({ ...o, keys: o.status === 'DELIVERED' ? o.keys : [] }) });
   });
+  registerApiV1(app, requireApiKey, asUser);
   app.use(v1, (_req, res) => apiError(res, 404, 'not_found', 'This endpoint does not exist. See the API docs.'));
 
   // ---------- admin
