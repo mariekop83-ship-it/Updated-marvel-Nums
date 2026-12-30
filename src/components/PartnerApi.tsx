@@ -103,7 +103,7 @@ export const PartnerDocsPage: React.FC = () => {
       <header className="space-y-2">
         <Pill tone="info">API docs · v1</Pill>
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-50 tracking-tight">{brandName} API</h1>
-        <p className="text-slate-400">Buy accounts and keys from your own app, bot or website. Everything is JSON over HTTPS, and every purchase uses your wallet balance, just like the website.</p>
+        <p className="text-slate-400">Sell numbers, boosting, accounts, tools and more from your own app, bot or website. Everything is JSON over HTTPS, and every purchase uses your wallet balance, just like the website.</p>
         <div className="flex flex-wrap gap-2 pt-2"><Link to="/partner/api" className={primaryBtn + ' !w-auto'}><KeyRound className="w-4 h-4" /> Get API keys</Link><Link to="/partner" className={ghostBtn + ' py-3'}>Partner program</Link></div>
       </header>
 
@@ -178,6 +178,19 @@ export const PartnerDocsPage: React.FC = () => {
         <p className="text-sm text-slate-400">One order, including its items once delivered.</p>
         <Code label="Request">{`curl ${base}/orders/MN-7K3Q9X \\\n  -H "Authorization: Bearer YOUR_KEY"`}</Code>
       </Endpoint>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-extrabold text-slate-50">All other services</h2>
+        <p className="text-sm text-slate-400">Paths are added to the base URL. Every POST needs an <code>Idempotency-Key</code> header (use a new one for each new purchase). Replies look like <code>{'{ "ok": true, "mode": "live", "data": ... }'}</code>. Sandbox keys return sample data and never charge.</p>
+        <Code label={"Buy number: Server I"}>{"GET /numbers/server1/countries\nGET /numbers/server1/services?country=ID\nGET /numbers/server1/price?country=ID&service=CODE\nPOST /numbers/server1/buy  { countryId, countryName, serviceCode, serviceName, expectedPrice }\nGET /numbers/server1/orders\nPOST /numbers/server1/orders/{id}/cancel"}</Code>
+        <Code label={"Buy number: Server II"}>{"GET /numbers/server2/servers\nGET /numbers/server2/countries?server=ID\nGET /numbers/server2/services?server=ID&country=ID\nPOST /numbers/server2/buy  { server, country, service }\nGET /numbers/server2/orders\nGET /numbers/server2/orders/{id}/sms\nPOST /numbers/server2/orders/{id}/cancel"}</Code>
+        <Code label={"Boosting (both servers)"}>{"GET /boosting/servers\nGET /boosting/{server}/services\nPOST /boosting/{server}/order  { serviceId, link, quantity }\nGET /boosting/orders\nPOST /boosting/orders/{id}/refill\nPOST /boosting/orders/{id}/cancel"}</Code>
+        <Code label={"Tools and Working Pictures (logoUrl is the picture)"}>{"GET /tools\nGET /pictures\nPOST /tools/{id}/buy\nPOST /pictures/{id}/buy\nGET /my-items"}</Code>
+        <Code label={"Temp email"}>{"GET /temp-email/options\nGET /temp-email/services?server=1&domain=DOMAIN&site=telegram.com\nPOST /temp-email/buy  { server, serviceId, domain, site }\nGET /temp-email/orders\nGET /temp-email/orders/{id}/code\nPOST /temp-email/orders/{id}/cancel"}</Code>
+        <Code label={"Number rental"}>{"GET /rentals/countries\nGET /rentals/pricing?country=ID\nPOST /rentals/buy  { country, provider, hours }\nGET /rentals/orders\nGET /rentals/orders/{id}/sms\nPOST /rentals/orders/{id}/cancel"}</Code>
+        <Code label={"Websites for sale (listing)"}>{"GET /websites"}</Code>
+        <Code label={"Telegram Tick"}>{"GET /telegram-tick/packages\nPOST /telegram-tick/order  { username, packageId }\nGET /telegram-tick/orders"}</Code>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-extrabold text-slate-50">Errors</h2>
