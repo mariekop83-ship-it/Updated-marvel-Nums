@@ -30,6 +30,7 @@ import { registerExtraRoutes, startRestockWatcher } from './server/extras.js';
 import { registerDatabaseRoutes } from './server/databaseRoutes.js';
 import { registerBotVerifyRoutes } from './server/botVerify.js';
 import { registerSmsCoolRoutes, startSmsCoolPoller } from './server/smscool.js';
+import { registerOtpSuiteRoutes } from './server/otpsuite.js';
 import { registerVtuRoutes } from './server/vtu.js';
 import { registerTickWebsiteRoutes } from './server/tickWebsites.js';
 import { registerPartnerRoutes, partnerStoreMiddleware, storeInfo, referralFields, partnerFlags } from './server/partners.js';
@@ -1319,7 +1320,7 @@ app.delete('/api/admin/payment-methods/:id', requireAdmin, (req, res) => {
 
 // Admin Settings & Server Toggles
 app.get('/api/admin/settings', requireAdmin, (req, res) => {
-  const { adminPasswordHash: _h, adminTotpSecret: _ts, adminTotpPending: _tp, botApiKeyHash: _bk, boost: _bo, market: _mk, extras: _ex, smsCool: _smsc, vtu: _vtu, ...settings } = db.getSettings();
+  const { adminPasswordHash: _h, adminTotpSecret: _ts, adminTotpPending: _tp, botApiKeyHash: _bk, boost: _bo, market: _mk, extras: _ex, smsCool: _smsc, otpSuite: _otps, vtu: _vtu, ...settings } = db.getSettings();
   res.json({ settings });
 });
 
@@ -1367,7 +1368,7 @@ app.put('/api/admin/settings', requireAdmin, (req, res) => {
   if (whatsappDefaultMessage !== undefined) updates.whatsappDefaultMessage = String(whatsappDefaultMessage).trim();
 
   const newSettings = db.updateSettings(updates);
-  const { adminPasswordHash: _h, adminTotpSecret: _ts, adminTotpPending: _tp, botApiKeyHash: _bk, boost: _bo, market: _mk, extras: _ex, smsCool: _smsc, vtu: _vtu, ...safeSettings } = newSettings;
+  const { adminPasswordHash: _h, adminTotpSecret: _ts, adminTotpPending: _tp, botApiKeyHash: _bk, boost: _bo, market: _mk, extras: _ex, smsCool: _smsc, otpSuite: _otps, vtu: _vtu, ...safeSettings } = newSettings;
   audit(req, 'SETTINGS_UPDATED', undefined, 'Fields: ' + Object.keys(updates).join(', '));
   res.json({ success: true, settings: safeSettings });
 });
@@ -1984,6 +1985,7 @@ registerExtraRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit }
 registerDatabaseRoutes(app, { requireAdmin, audit });
 registerBotVerifyRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
 registerSmsCoolRoutes(app, { requireAuth, requireAdmin, audit });
+registerOtpSuiteRoutes(app, requireAuth, requireAdmin, audit);
 registerVtuRoutes(app, { requireAuth, requireAdmin, audit });
 registerTickWebsiteRoutes(app, { requireAuth, requireAdmin, audit });
 registerPartnerRoutes(app, { requireAuth, requireAdmin, requireAdminOrBot, audit });
