@@ -15,82 +15,80 @@ type Choice = { title: string; sub: string; price: number; body: Record<string, 
 
 const LABELS = { active: 'Active', expired: 'Expired', cancelled: 'Cancelled', refunded: 'Refunded', review: 'Being checked' };
 
-/** Rentals: keep a number for days or months. */
+/** Rentals: new numbers come from OTPSuite. Older rentals stay listed until they expire. */
 export const RentalView: React.FC<Props> = ({ walletBalance, onOpenFundWallet, onBalanceUpdated }) => {
-  const [tab, setTab] = useState<'number' | 'service' | 'mine'>('number');
-  const [orders, setOrders] = useState<Rental[] | null>(null);
-  const load = useCallback(() => { api.sms.get<Rental[]>('/rental/orders').then(setOrders).catch(() => setOrders([])); }, []);
+  const [tab, setTab] = useState<'number' | 'mine'>('number');
+  const [mine, setMine] = useState<any[] | null>(null);
+  const [old, setOld] = useState<Rental[]>([]);
+  const load = useCallback(() => {
+    api.otp.get('/rentals').then(setMine).catch(() => setMine([]));
+    api.sms.get<Rental[]>('/rental/orders').then(setOld).catch(() => setOld([]));
+  }, []);
   useEffect(() => { load(); }, [load]);
-  const bought = () => { load(); setTab('mine'); };
   return (
     <Page narrow>
-      <PageHeader icon={CalendarClock} title="Rent a Number" subtitle="Keep a number for a week, a month or longer, and receive messages on it." actions={<WalletChip balance={walletBalance} onClick={onOpenFundWallet} />} />
-      <Tabs fill value={tab} onChange={setTab} items={[{ id: 'number', label: 'Number', icon: Phone }, { id: 'service', label: 'One app', icon: ShoppingCart }, { id: 'mine', label: 'My rentals', icon: MessageSquareText }]} />
-      {tab === 'mine'
-        ? (orders === null ? <div className="skeleton h-40 rounded-2xl" /> : !orders.length ? <EmptyState icon={CalendarClock} title="No rentals yet" text="Numbers you rent will appear here." /> : <div className="space-y-3">{orders.map(o => <RentalCard key={o.id} initial={o} onChanged={load} onBalanceUpdated={onBalanceUpdated} />)}</div>)
-        : <Browse mode={tab} walletBalance={walletBalance} onOpenFundWallet={onOpenFundWallet} onBalanceUpdated={onBalanceUpdated} onBought={bought} />}
+      <PageHeader icon={CalendarClock} title="Rent a Number" subtitle="Keep a number and receive codes on it until it expires." actions={<WalletChip balance={walletBalance} onClick={onOpenFundWallet} />} />
+      <Tabs fill value={tab} onChange={setTab} items={[{ id: 'number', label: 'Rent', icon: Phone }, { id: 'mine', label: 'My rentals', icon: MessageSquareText }]} />
+      {tab === 'number'
+        ? <Browse walletBalance={walletBalance} onBalanceUpdated={onBalanceUpdated} onOpenFundWallet={onOpenFundWallet} onBought={() => { load(); setTab('mine'); }} />
+        : <div className="space-y-3">
+            {mine?.map(o => <OtpCard key={o.id} initial={o} onBalanceUpdated={onBalanceUpdated} />)}
+            {old.map(o => <RentalCard key={o.id} initial={o} onChanged={load} onBalanceUpdated={onBalanceUpdated} />)}
+            {mine && !mine.length && !old.length && <EmptyState icon={CalendarClock} title="No rentals yet" text="Numbers you rent will appear here." />}
+          </div>}
     </Page>
   );
 };
 
-const Browse: React.FC<Props & { mode: 'number' | 'service'; onBought: () => void }> = ({ mode, walletBalance, onOpenFundWallet, onBalanceUpdated, onBought }) => {
+const Browse: React.FC<Props & { onBought: () => void }> = ({ walletBalance, onOpenFundWallet, onBalanceUpdated, onBought }) => {
   const [countries, setCountries] = useState<{ code: string; name: string }[]>([]);
   const [country, setCountry] = useState('');
-  const [rows, setRows] = useState<Choice[] | null>(null);
-  const [pick, setPick] = useState<Choice | null>(null);
-  const [error, setError] = useState(''); const [info, setInfo] = useState('');
-  const [busy, setBusy] = useState(false); const [ref, setRef] = useState(newRef());
-
-  useEffect(() => { api.sms.get<typeof countries>('/rental/countries').then(setCountries).catch(e => setError(e.message)); }, []);
-  useEffect(() => {
-    setRows(null); setPick(null); setError('');
-    if (!country) return;
-    if (mode === 'number') {
-      api.sms.get<PriceRow[]>(`/rental/pricing?country=${country}`).then(r => setRows(r.map(x => ({ title: x.label, sub: x.cancelNote, price: x.price, path: '/rental/buy', body: { country, provider: x.provider, hours: x.hours } })))).catch(e => { setError(e.message); setRows([]); });
-    } else {
-      api.sms.get<PsRow[]>(`/rental/ps-services?country=${country}`).then(r => setRows(r.map(x => ({ title: x.name, sub: x.label, price: x.price, path: '/rental/ps-buy', body: { country, serviceCode: x.code, preset: x.preset } })))).catch(e => { setError(e.message); setRows([]); });
-    }
-  }, [country, mode]);
-
-  const buy = async () => {
-    if (!pick) return;
-    setBusy(true); setError(''); setInfo('');
-    try {
-      const r = await api.sms.post<any>(pick.path, { ...pick.body, clientRef: ref });
-      if (r.pending) { setInfo(r.message); setBusy(false); return; }
-      if (typeof r.balance === 'number') onBalanceUpdated(r.balance);
-      setRef(newRef()); setPick(null); onBought();
-    } catch (e: any) { setError(e.message || 'Could not complete the rental.'); setRef(newRef()); }
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  useEffect(() => { api.otp.get('/countries').then(setCountries).catch(e => setError(e.message)); }, []);
+  useEffect(() => { setRows(null); setError(''); if (country) api.otp.get(`/services?country=${country}`).then(setRows).catch(e => { setError(e.message); setRows([]); }); }, [country]);
+  const buy = async (r: any) => {
+    if (walletBalance + myPerks().maxOff < r.price) return onOpenFundWallet();
+    if (!(await confirmDialog({ title: `Rent ${r.name} for ${r.days} days?`, message: `You will be charged ${money(r.price)} from your wallet.`, confirmText: 'Rent' }))) return;
+    setBusy(true); setError('');
+    try { const x = await api.otp.rent({ country, service: r.service, days: r.days, clientRef: newRef() }); onBalanceUpdated(x.balance); if (x.pending) setError(x.message); else onBought(); }
+    catch (e: any) { setError(e.message); }
     setBusy(false);
   };
-
-  if (pick) {
-    const short = walletBalance + myPerks().maxOff < pick.price;
-    return (
-      <FocusCard>
-        <BackButton onClick={() => setPick(null)} />
-        <div><div className="text-[10px] uppercase tracking-wider font-bold text-slate-500">{countries.find(c => c.code === country)?.name}</div><h2 className="text-lg font-extrabold text-slate-50">{pick.title}</h2><p className="text-xs text-slate-400 mt-1">{pick.sub}</p></div>
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-950 border border-slate-800"><span className="text-xs text-slate-400">Price</span><span className="text-xl font-black font-mono text-emerald-700">{money(pick.price)}</span></div>
-        <ErrorNote text={error} /><InfoNote text={info} />
-        {short ? <button onClick={onOpenFundWallet} className="w-full py-3 rounded-xl bg-amber-500 text-white text-sm font-bold">Fund wallet (you have {money(walletBalance)})</button>
-          : <button onClick={buy} disabled={busy} className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2">{busy && <Loader2 className="w-4 h-4 animate-spin" />}{busy ? 'Renting…' : `Rent for ${money(pick.price)}`}</button>}
-      </FocusCard>
-    );
-  }
-
   return (
-    <div className="space-y-4">
-      <div><label className="block text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Country</label>
-        <Select value={country} onChange={setCountry} options={countries.map(c => ({ value: c.code, label: c.name }))} placeholder="Choose a country" searchable disabled={!countries.length} /></div>
+    <div className="space-y-3">
+      <Select value={country} onChange={setCountry} options={countries.map(c => ({ value: c.code, label: c.name }))} placeholder="Choose a country" searchable />
       <ErrorNote text={error} />
-      {!country ? <EmptyState icon={CalendarClock} title="Choose a country" text={mode === 'number' ? 'Then pick how long you want to keep the number.' : 'Then pick the app and how long you need it.'} />
-        : rows === null ? <div className="skeleton h-32 rounded-2xl" />
-        : rows.length === 0 ? <EmptyState icon={CalendarClock} title="Nothing available" text="Try another country." />
-        : <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">{rows.map((r, i) => (
-          <button key={i} onClick={() => setPick(r)} className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 text-left">
-            <span className="min-w-0"><span className="block text-sm font-bold text-slate-50 truncate">{r.title}</span><span className="block text-[11px] text-slate-400 truncate">{r.sub}</span></span>
-            <span className="text-sm font-black font-mono text-emerald-700 shrink-0">{money(r.price)}</span>
-          </button>))}</div>}
+      {country && rows === null && <div className="skeleton h-32 rounded-2xl" />}
+      {rows?.length === 0 && <EmptyState icon={CalendarClock} title="Nothing available" text="Try another country." />}
+      {rows?.map(r => (
+        <button key={r.service + r.days} disabled={busy} onClick={() => buy(r)} className="w-full flex justify-between gap-3 p-4 rounded-2xl bg-slate-900 border border-slate-800 text-left disabled:opacity-50">
+          <span className="text-sm font-bold text-slate-50">{r.name} · {r.days} days</span><span className="text-sm font-black font-mono text-emerald-700">{money(r.price)}</span>
+        </button>))}
+    </div>
+  );
+};
+
+const OtpCard: React.FC<{ initial: any; onBalanceUpdated: (n: number) => void }> = ({ initial, onBalanceUpdated }) => {
+  const [o, setO] = useState(initial); const [err, setErr] = useState('');
+  const run = useCallback(async (path: string, post?: boolean) => {
+    try { const x = await (post ? api.otp.post(path) : api.otp.get(path)); setO(x.order); onBalanceUpdated(x.balance); setErr(''); } catch (e: any) { setErr(e.message); }
+  }, [onBalanceUpdated]);
+  useEffect(() => {
+    if (o.status !== 'active') return;
+    run(`/sms/${o.id}`);
+    const t = setInterval(() => run(`/sms/${o.id}`), 8000);
+    return () => clearInterval(t);
+  }, [o.id, o.status, run]);
+  return (
+    <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+      <div className="flex justify-between gap-2"><div className="text-sm font-extrabold text-slate-50">{o.service} · {o.country}</div><StatusPill status={o.status} labels={LABELS} /></div>
+      {o.number && <div className="flex justify-between gap-2"><span className="font-mono text-base font-bold text-slate-50">+{o.number}</span><CopyButton value={'+' + o.number} /></div>}
+      {o.expiresAt && <div className="text-xs text-slate-400">Expires {new Date(o.expiresAt).toLocaleString()}</div>}
+      {o.codes.map((c: any, i: number) => <div key={i} className="p-3 rounded-xl bg-slate-950 text-sm text-slate-50 break-words">{c.text || c.code}</div>)}
+      {o.status === 'active' && !o.codes.length && <div className="text-xs text-slate-400">Waiting for a code…</div>}
+      <ErrorNote text={err} />
+      {o.canCancel && <button onClick={async () => { if (await confirmDialog({ title: 'Cancel this rental?', message: 'Your money is returned to your wallet.', confirmText: 'Cancel rental' })) run(`/cancel/${o.id}`, true); }} className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-600 text-xs font-bold">Cancel & refund</button>}
     </div>
   );
 };

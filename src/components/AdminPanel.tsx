@@ -60,6 +60,7 @@ import { AdminRate } from './AdminRate';
 import { AdminLogos } from './AdminLogos';
 import { AdminDatabase } from './AdminDatabase';
 import { AdminSms } from './AdminSms';
+import { AdminOtpSuite } from './AdminOtpSuite';
 import { AdminVtu } from './AdminVtu';
 import { AdminTick } from './AdminTick';
 import { AdminWebsites } from './AdminWebsites';
@@ -1344,7 +1345,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitAdmin }) => {
           {adminTab === 'rate' && <AdminRate />}
           {adminTab === 'features' && <AdminFeatures />}
           {adminTab === 'livechat' && <AdminLiveChat onUnread={setChatUnread} />}
-          {adminTab === 'sms' && <AdminSms onFeedback={setFeedback} />}
+          {adminTab === 'sms' && <><AdminOtpSuite /><AdminSms onFeedback={setFeedback} /></>}
           {adminTab === 'database' && <AdminDatabase onFeedback={setFeedback} />}
 
           {adminTab === 'pictures' && <AdminProducts category="picture" onFeedback={setFeedback} />}
