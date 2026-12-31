@@ -614,7 +614,7 @@ app.post('/api/orders/buy', requireAuth, async (req, res) => {
       customerName: user.name,
       customerEmail: user.email,
       serverId,
-      serverName: 'Server 1 — All Countries',
+      serverName: 'Server 2 — All Countries',
       countryCode: countryId || 'US',
       countryName: countryName || 'Worldwide',
       serviceCode,
@@ -2205,7 +2205,7 @@ app.get('/api/admin/diagnostics', requireAdmin, async (req, res) => {
     lastSyncStatus: settings.lastSyncStatus,
     lastProviderError: settings.lastProviderError || balanceRes.error || 'None',
     servers: [
-      { id: 'grizzly', name: 'Server 1 — All Countries (Grizzly SMS)', url: 'grizzlysms.com', enabled: settings.grizzlyEnabled !== false }
+      { id: 'grizzly', name: 'Server 2 — All Countries (Grizzly SMS)', url: 'grizzlysms.com', enabled: settings.grizzlyEnabled !== false }
     ],
     logs
   });
