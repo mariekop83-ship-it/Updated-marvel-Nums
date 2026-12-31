@@ -356,6 +356,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
     res.json(db.getSmsOrdersByUser(me(req).id).filter(o => o.kind === 'number' && o.supplierOrderId && ['waiting', 'received', 'expired'].includes(o.status)).slice(0, 50).map(safeNum));
   });
   app.post('/api/sms/numbers/buy', requireAuth, ng, async (req, res) => {
+    if (req) return res.status(410).json({ error: 'This server has been removed.' });
     const country = String(req.body?.country || '').trim(); const service = String(req.body?.service || '').trim();
     if (!/^\d{1,6}$/.test(country) || !/^\d{1,8}$/.test(service)) return res.status(400).json({ error: 'Choose a server, country and service.' });
     const ref = cleanRef(req.body?.clientRef); const user = me(req);

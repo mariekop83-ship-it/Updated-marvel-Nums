@@ -13,6 +13,7 @@ export function otpConfig() {
 }
 const rowId = (country: string, x: any) => `${country}:${x.service_id}:${x.days}`;
 const sell = (country: string, x: any) => { const c = otpConfig(); return c.fixed[rowId(country, x)] || Math.ceil(x.price * (1 + c.markupPercent / 100) + c.markupNgn); };
+const onceList = async (c: string) => { if (!/^[A-Z]{2,3}$/.test(c)) throw new Fail('Choose a country.'); return ((await call('/services?country=' + c)).services as any[]).map(s => ({ ...s, days: 0, price: Number(s.your_price) })).filter(s => s.price > 0); };
 const open = () => { if (!otpConfig().enabled) throw new Fail('Renting is turned off for now.'); };
 
 class Fail extends Error { constructor(msg: string, public unclear = false) { super(msg); } }
@@ -33,7 +34,7 @@ const view = (o: any) => {
   const live = o.status === 'active' && o.expiresAt > Date.now();
   return { id: o.id, service: o.serviceName, country: o.countryCode, number: o.phone || '', price: o.price,
     status: o.status === 'active' && !live ? 'expired' : o.status, expiresAt: o.expiresAt || null,
-    codes: o.codes || [], canCancel: live && !o.codes?.length && Date.now() - o.createdAt >= 5 * 60_000 };
+    codes: o.codes || [], canCancel: live && !o.codes?.length && (!!o.oneTime || Date.now() - o.createdAt >= 5 * 60_000) };
 };
 function tx(userId: string, type: 'PURCHASE' | 'REFUND', amount: number, description: string, ref: string) {
   db.addTransaction({ id: 'tx_' + crypto.randomUUID(), userId, type, amount, balanceAfter: db.getUserById(userId)!.balance, description, referenceId: ref, createdAt: Date.now() });
@@ -57,13 +58,14 @@ export function registerOtpSuiteRoutes(app: Express, requireAuth: Guard, require
 
   app.get('/api/otp/countries', requireAuth, route(async (_q, res) => res.json((await call('/countries')).countries.map((c: any) => ({ code: c.country_code, name: c.country_name })))));
   app.get('/api/otp/services', requireAuth, route(async (req, res) => { open(); const c = String(req.query.country); res.json((await services(c)).filter(s => s.available > 0 && s.price > 0 && !otpConfig().off.includes(rowId(c, s))).map(s => ({ service: s.service_id, name: s.service_name, days: s.days, price: sell(c, s) }))); }));
-  app.get('/api/otp/rentals', requireAuth, route(async (req, res) => res.json(db.getSmsOrdersByUser(me(req).id).filter((o: any) => o.provider === OTPSUITE).slice(0, 60).map(view))));
+  app.get('/api/otp/rentals', requireAuth, route(async (req, res) => res.json(db.getSmsOrdersByUser(me(req).id).filter((o: any) => o.provider === OTPSUITE && !o.oneTime).slice(0, 60).map(view))));
 
-  app.post('/api/otp/rent', requireAuth, route(async (req, res) => {
+  const purchase = (once: boolean) => route(async (req, res) => {
     const { country, service, days, clientRef } = req.body || {}; const ref = String(clientRef || '').slice(0, 80);
     if (!ref) throw new Fail('Please try again.');
     open();
-    const row = (await services(String(country))).find(s => s.service_id === service && s.days === Number(days) && s.available > 0 && s.price > 0 && !otpConfig().off.includes(rowId(String(country), s)));
+    const list = once ? await onceList(String(country)) : (await services(String(country))).filter(s => s.available > 0 && s.price > 0);
+    const row = list.find(s => s.service_id === service && (once || s.days === Number(days)) && !otpConfig().off.includes(rowId(String(country), s)));
     if (!row) throw new Fail('That option is no longer available.');
     // no awaits between these checks and the charge, so a double tap cannot buy twice
     if (db.getSmsOrderByRef(ref)) return res.status(409).json({ error: 'This rental was already sent. Check My rentals.' });
@@ -73,17 +75,18 @@ export function registerOtpSuiteRoutes(app: Express, requireAuth: Guard, require
     if (user.balance < price) return res.status(400).json({ error: 'Insufficient wallet balance.' });
     const now = Date.now(); const id = 'otp_' + crypto.randomUUID();
     db.updateUser(user.id, { balance: user.balance - price });
-    db.addSmsOrder({ id, kind: 'rental', provider: OTPSUITE, userId: user.id, ref, price, providerCost: 0, status: 'review', debited: true, refunded: false, lastError: '', createdAt: now, updatedAt: now, countryCode: country, serviceName: `${row.service_name} (${row.days} days)` } as SmsOrder);
+    db.addSmsOrder({ id, kind: 'rental', provider: OTPSUITE, userId: user.id, ref, price, providerCost: 0, status: 'review', debited: true, refunded: false, lastError: '', createdAt: now, updatedAt: now, countryCode: country, oneTime: once, serviceName: once ? row.service_name : `${row.service_name} (${row.days} days)` } as SmsOrder);
     tx(user.id, 'PURCHASE', price, 'Rental: ' + row.service_name, id);
     try {
-      const d = await call('/rent-number', { country: String(country), service: String(service), days: String(row.days) });
-      db.updateSmsOrder(id, { supplierId: String(d.order_id), phone: String(d.number), expiresAt: Date.parse(d.expires_at), status: 'active' } as any);
+      const d = once ? await call('/buy-number', { country: String(country), service: String(service) }) : await call('/rent-number', { country: String(country), service: String(service), days: String(row.days) });
+      db.updateSmsOrder(id, { supplierId: String(d.order_id), phone: String(d.number), expiresAt: Date.parse(d.expires_at) || Date.now() + 20 * 60_000, status: 'active' } as any);
     } catch (e: any) {
       if (e.unclear) { db.updateSmsOrder(id, { lastError: 'Unclear OTPSuite answer: check OTPSuite before refunding' }); return res.json({ pending: true, message: 'We are checking this rental. Please do not buy again; contact support.', balance: db.getUserById(user.id)!.balance }); }
       refund(id); throw e;
     }
     res.json({ balance: db.getUserById(user.id)!.balance });
-  }));
+  });
+  app.post('/api/otp/rent', requireAuth, purchase(false));
 
   app.get('/api/otp/sms/:id', requireAuth, route(async (req, res) => {
     let o = mine(req);
@@ -121,4 +124,19 @@ export function registerOtpSuiteRoutes(app: Express, requireAuth: Guard, require
     const c = String(req.query.country);
     res.json((await services(c)).map(s => ({ id: rowId(c, s), name: s.service_name, days: s.days, cost: s.price, price: sell(c, s), off: otpConfig().off.includes(rowId(c, s)) })));
   }));
+
+  let busy = false;
+  setInterval(async () => {
+    if (busy) return; busy = true;
+    try {
+      for (const o of db.getSmsOrders().filter((x: any) => x.provider === OTPSUITE && x.oneTime && x.status === 'active' && x.expiresAt <= Date.now()) as any[]) {
+        try {
+          const d = await call('/get-sms?order_id=' + encodeURIComponent(o.supplierId));
+          if (d.sms) { db.updateSmsOrder(o.id, { codes: [{ code: '', text: String(d.sms), at: null }], smsCount: 1, status: 'expired' } as any); continue; }
+          if (d.status !== 'cancelled') await call('/cancel-number', { order_id: o.supplierId });
+          refund(o.id);
+        } catch (e: any) { console.error('[otpsuite] expiry', o.id, e?.message); }
+      }
+    } finally { busy = false; }
+  }, 30_000).unref?.();
 }
