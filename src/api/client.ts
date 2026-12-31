@@ -341,6 +341,11 @@ export const api = {
   },
 
   // SMS-Cool services (Buy Number 2, Temp Email, Rentals)
+  otp: {
+    get<T = any>(path: string) { return request<T>('/otp' + path); },
+    post<T = any>(path: string) { return request<T>('/otp' + path, { method: 'POST' }); },
+    rent<T = any>(body: unknown) { return request<T>('/otp/rent', { method: 'POST', body: JSON.stringify(body) }); }
+  },
   sms: {
     get<T = any>(path: string) { return request<T>('/sms' + path); },
     post<T = any>(path: string, body?: unknown) { return request<T>('/sms' + path, { method: 'POST', body: JSON.stringify(body ?? {}) }); }
