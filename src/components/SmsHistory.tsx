@@ -29,10 +29,10 @@ export const SmsHistory: React.FC<{ server: 'one' | 'two' }> = ({ server }) => {
       <div className="flex items-center gap-2">
         <MessageSquareText className="w-4 h-4 text-emerald-700" />
         <h2 className="text-sm font-extrabold text-slate-50">Your SMS history</h2>
-        <span className="text-[11px] text-slate-500">{server === 'one' ? 'Server I' : 'Server II'} · latest codes</span>
+        <span className="text-[11px] text-slate-500">Server II · latest codes</span>
       </div>
       {rows === null ? <div className="skeleton h-20 rounded-xl" /> : rows.length === 0 ? (
-        <p className="text-xs text-slate-500 py-3">Codes you receive on {server === 'one' ? 'Server I' : 'Server II'} will be listed here.</p>
+        <p className="text-xs text-slate-500 py-3">Codes you receive on Server II will be listed here.</p>
       ) : (
         <div className="space-y-2">
           {rows.map(r => (

@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { BuyNumberView } from './BuyNumberView';
-import { SmsNumbersView } from './SmsNumbersView';
+import { RentalView } from './RentalView';
 import { SmsHistory } from './SmsHistory';
-import { api } from '../api/client';
 import { User } from '../types';
 
 interface Props {
@@ -23,25 +22,21 @@ const SERVERS = [
 ];
 
 /**
- * The one Buy Number page. Server I is the original number provider; Server II (SMS-Cool) is added next to it.
- * The server chooser is shown first and only appears when the admin has Server II switched on.
+ * The one Buy Number page. Server I is OTPSuite; Server II is Grizzly SMS.
+ * The server chooser is shown first.
  */
 export const BuyNumberHub: React.FC<Props> = ({ initial = 'one', onBalanceUpdated, ...rest }) => {
   const [server, setServer] = useState<'one' | 'two'>(initial);
-  const [twoOn, setTwoOn] = useState(false);
-  useEffect(() => { setServer(initial); }, [initial]);
-  useEffect(() => { api.sms.get<{ numbers?: boolean }>('/enabled').then(f => setTwoOn(!!f.numbers)).catch(() => setTwoOn(false)); }, []);
-
   const stepsRef = useRef<HTMLDivElement>(null);
   const pickServer = (id: 'one' | 'two') => {
     setServer(id);
     // carry the customer down to the steps of the server they chose
     setTimeout(() => stepsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
   };
-  const showTwo = twoOn && server === 'two';
+  const showTwo = server === 'two';
   return (
     <div className="space-y-5 max-w-5xl mx-auto">
-      {twoOn && (
+      {(
         <section aria-label="Choose a server" className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -67,9 +62,10 @@ export const BuyNumberHub: React.FC<Props> = ({ initial = 'one', onBalanceUpdate
       )}
       <div ref={stepsRef} style={{ scrollMarginTop: 80 }} />
       {showTwo
-        ? <SmsNumbersView walletBalance={rest.walletBalance} onOpenFundWallet={rest.onOpenFundWallet} onBalanceUpdated={onBalanceUpdated} />
-        : <BuyNumberView {...rest} />}
-      {(showTwo || rest.user) && <SmsHistory server={showTwo ? 'two' : 'one'} />}
+        ? <><BuyNumberView {...rest} />{rest.user && <SmsHistory server="one" />}</>
+        : rest.user
+          ? <RentalView walletBalance={rest.walletBalance} onOpenFundWallet={rest.onOpenFundWallet} onBalanceUpdated={onBalanceUpdated} />
+          : <button onClick={rest.onOpenAuth} className="w-full py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold">Sign in to buy a number</button>}
     </div>
   );
 };

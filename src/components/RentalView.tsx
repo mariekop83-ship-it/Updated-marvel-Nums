@@ -69,7 +69,7 @@ const Browse: React.FC<Props & { onBought: () => void }> = ({ walletBalance, onO
   );
 };
 
-const OtpCard: React.FC<{ initial: any; onBalanceUpdated: (n: number) => void }> = ({ initial, onBalanceUpdated }) => {
+export const OtpCard: React.FC<{ initial: any; onBalanceUpdated: (n: number) => void }> = ({ initial, onBalanceUpdated }) => {
   const [o, setO] = useState(initial); const [err, setErr] = useState('');
   const run = useCallback(async (path: string, post?: boolean) => {
     try { const x = await (post ? api.otp.post(path) : api.otp.get(path)); setO(x.order); onBalanceUpdated(x.balance); setErr(''); } catch (e: any) { setErr(e.message); }
