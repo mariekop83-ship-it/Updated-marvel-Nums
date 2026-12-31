@@ -344,6 +344,7 @@ export const api = {
   otp: {
     get<T = any>(path: string) { return request<T>('/otp' + path); },
     post<T = any>(path: string) { return request<T>('/otp' + path, { method: 'POST' }); },
+    buy<T = any>(body: unknown) { return request<T>('/otp/buy', { method: 'POST', body: JSON.stringify(body) }); },
     rent<T = any>(body: unknown) { return request<T>('/otp/rent', { method: 'POST', body: JSON.stringify(body) }); }
   },
   sms: {
