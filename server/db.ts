@@ -403,6 +403,7 @@ export interface ExtraDoc {
 }
 
 export interface AdminSettings {
+  otpSuite?: any;
   /** scrypt hash set from the admin panel; takes priority over the ADMIN_PASSWORD env var */
   adminPasswordHash: string;
   /** Online payment gateways (Paystack, Flutterwave, Kora, Monnify) */

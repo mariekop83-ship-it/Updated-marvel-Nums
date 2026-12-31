@@ -492,7 +492,7 @@ export function registerSmsCoolRoutes(app: Express, deps: Deps) {
     try { res.json((await psServices(c, smsConfig())).map(({ usd, ...x }) => x)); } catch (e) { fail(res, e); }
   });
   app.get('/api/sms/rental/orders', requireAuth, (req, res) => {
-    res.json(db.getSmsOrdersByUser(me(req).id).filter(o => (o.kind === 'rental' || o.kind === 'perservice') && ['active', 'expired', 'cancelled', 'review', 'refunded'].includes(o.status)).slice(0, 60).map(safeRental));
+    res.json(db.getSmsOrdersByUser(me(req).id).filter(o => o.provider !== 99 && (o.kind === 'rental' || o.kind === 'perservice') && ['active', 'expired', 'cancelled', 'review', 'refunded'].includes(o.status)).slice(0, 60).map(safeRental));
   });
 
   async function buyRental(req: Request, res: Response, kind: 'rental' | 'perservice') {
